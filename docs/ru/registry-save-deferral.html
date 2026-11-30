@@ -109,7 +109,7 @@ article .bars { max-width: 480px; margin: 16px 0; padding: 12px 14px; border: 1p
 }
 return open(path, flags, mode);</code></pre></figure>
 <h2 id="что-меняется-на-диске">что меняется на диске</h2>
-<ul><li><code>bin/wineserver</code> становится скриптом-обёрткой из 5 строк</li><li><code>bin/wineserver.orig</code> — нетронутый оригинал</li><li><code>bin/wineserver.real</code> — неподписанная копия: у подписанного файла включён hardened runtime, и он игнорирует <code>DYLD_INSERT_LIBRARIES</code></li><li><code>bin/wineserver_fix.dylib</code> — внедряемая библиотека</li></ul>
+<ul><li><code>bin/wineserver</code> становится скриптом-обёрткой из 5 строк</li><li><code>bin/wineserver.orig</code> — нетронутый оригинал</li><li><code>bin/wineserver.real</code> — копия с ad-hoc подписью: в подписи оригинала включён hardened runtime, а с ним <code>DYLD_INSERT_LIBRARIES</code> игнорируется</li><li><code>bin/wineserver_fix.dylib</code> — внедряемая библиотека</li></ul>
 <h2 id="проверка">проверка</h2>
 <p>поиграйте несколько минут и откройте журнал. во время игры каждые 30 с должна появляться строка <code>defer system.reg</code>.</p>
 <figure class="code"><pre><code>tail -f ~/Library/Logs/mgf/regsave.log</code></pre></figure>

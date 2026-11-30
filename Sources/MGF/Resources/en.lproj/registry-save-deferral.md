@@ -47,7 +47,7 @@ return open(path, flags, mode);
 
 - `bin/wineserver` becomes a 5-line wrapper script
 - `bin/wineserver.orig` is the untouched original
-- `bin/wineserver.real` is an unsigned copy: the signed binary has the hardened runtime and ignores `DYLD_INSERT_LIBRARIES`
+- `bin/wineserver.real` is a copy signed ad hoc: the original's signature has the hardened runtime, which ignores `DYLD_INSERT_LIBRARIES`
 - `bin/wineserver_fix.dylib` is the injected library
 
 ## verify

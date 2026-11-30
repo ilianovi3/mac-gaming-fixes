@@ -37,39 +37,27 @@ struct Feature: Identifiable {
     let description: String
     let meta: String        // one line under the article title
     var measure: Measure?
-    var changes: [Change] = []  // what applying it does inside CrossOver
     var isFix: Bool { FeatureID.fixes.contains(id) }
     /// The page its card lives on: fixes patch CrossOver, tools change macOS settings.
     var home: AppModel.Screen { isFix ? .fixes : .tools }
 
     // computed, not stored: the strings follow the language picked in settings
-    private static var wrapper: [Change] { [
-        Change(tag: "WRAP", path: "bin/wineserver", note: L("original kept as wineserver.orig")),
-        Change(tag: "NEW", path: "bin/wineserver.real", note: L("unsigned copy the wrapper runs")),
-        Change(tag: "NEW", path: "bin/wineserver_fix.dylib", note: L("injected into wineserver")),
-    ] }
-
     static var all: [Feature] { [
         Feature(id: .regsave, category: .network, icon: "save-off", slug: "registry-save-deferral", title: L("registry save deferral"),
                 useCase: L("for online games that hitch every 30 seconds: the net jitter graph spikes and the game catches up in one jump."),
                 description: L("wine rewrites its 12 mb registry every 30 s and freezes the whole bottle for ~240 ms while it does. this holds the save back while a game runs and lets it through when the bottle is idle or exits."),
                 meta: L("network · patches bin/wineserver · active after the bottle restarts"),
-                measure: Measure(label: L("longest stall"), unit: L("ms"), before: 264, after: 10), changes: wrapper),
+                measure: Measure(label: L("longest stall"), unit: L("ms"), before: 264, after: 10)),
         Feature(id: .wifi, category: .network, icon: "wifi", slug: "low-latency-wifi", title: L("low-latency wi-fi"),
                 useCase: L("for playing over wi-fi: the game shows constant net jitter although the connection itself is fine."),
                 description: L("the wi-fi chip holds packets for up to 25 ms unless a socket asks for real-time service, and wine never asks. this tags every udp socket in the bottle, so game traffic skips the hold-off."),
                 meta: L("network · same wrapper as registry save deferral · active after the bottle restarts"),
-                measure: Measure(label: L("median to router"), unit: L("ms"), before: 8.7, after: 3.8), changes: wrapper),
+                measure: Measure(label: L("median to router"), unit: L("ms"), before: 8.7, after: 3.8)),
         Feature(id: .audioBuffer, category: .audio, icon: "audio-lines", slug: "audio-buffer-fix", title: L("audio buffer fix"),
                 useCase: L("for crackling game sound and a choppy voice in voice chat, when your headphones or mic cannot run at 96 khz."),
                 description: L("coreaudio hands wine blocks that outlast its 10 ms period at 44.1 and 48 khz, so playback crackles and the mic drops ~7 % of its audio. this asks for a 5.3 ms buffer at any sample rate. no 96 khz device needed."),
                 meta: L("audio · patches winecoreaudio.so · active for games started after applying"),
-                measure: Measure(label: L("silence inserted"), unit: "%", before: 6.3, after: 0.1),
-                changes: [
-                    Change(tag: "WRAP", path: "lib/wine/x86_64-unix/winecoreaudio.so", note: L("original kept as winecoreaudio.so.orig")),
-                    Change(tag: "NEW", path: "lib/wine/x86_64-unix/winecoreaudio_real.so", note: L("copy the wrapper loads")),
-                    Change(tag: "NEW", path: "lib/wine/x86_64-unix/mgf_audio_io_ms", note: L("buffer length for the wrapper")),
-                ]),
+                measure: Measure(label: L("silence inserted"), unit: "%", before: 6.3, after: 0.1)),
         Feature(id: .fkeys, category: .input, icon: "keyboard", slug: "function-keys", title: L("function keys"),
                 useCase: L("for games that use f1–f12: press them without holding fn, and get brightness and volume keys back after the match."),
                 description: L("switches the top row between f1–f12 and brightness or media keys at once, no logout. turn it on by hand, or let it follow the apps you pick and macos game mode."),
@@ -201,10 +189,21 @@ struct Settings: Codable, Equatable {
         }
     }
 
-    /// Changes for the confirmation dialog, each file once: both network fixes share the wrapper.
-    func changes(for ids: [FeatureID]) -> [Feature.Change] {
-        var seen = Set<String>()
-        return ids.flatMap { Feature.get($0).changes }.filter { seen.insert($0.path).inserted }
+    /// What these fixes write, bundle by bundle, with the files each bundle really has: a preview build
+    /// has two servers and two unix library directories. Both network fixes share the wrapper.
+    func changes(for ids: [FeatureID]) -> [(crossover: CrossOver, files: [Feature.Change])] {
+        crossovers.map { crossover in
+            let files = (ids.contains(.regsave) || ids.contains(.wifi) ? crossover.wineserverFiles : []) + (ids.contains(.audioBuffer) ? crossover.audioFiles : [])
+            return (crossover, files.map { file in
+                switch file.kind {
+                case .wrapper: Feature.Change(tag: "WRAP", path: file.path, note: L("original kept as %@", (file.path as NSString).lastPathComponent + ".orig"))
+                case .serverCopy: Feature.Change(tag: "NEW", path: file.path, note: L("ad hoc signed copy the wrapper runs"))
+                case .library: Feature.Change(tag: "NEW", path: file.path, note: L("injected into wineserver"))
+                case .driverCopy: Feature.Change(tag: "NEW", path: file.path, note: L("copy the wrapper loads"))
+                case .setting: Feature.Change(tag: "NEW", path: file.path, note: L("buffer length for the wrapper"))
+                }
+            })
+        }
     }
 
     /// Wine helpers nobody would pick as "the game".

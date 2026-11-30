@@ -642,9 +642,11 @@ struct HxDialog<Content: View, Actions: View>: View {
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12).background(Hax.bgPanel)
                 Rectangle().fill(Hax.borderSubtle).frame(height: 1)
-                VStack(alignment: .leading, spacing: 12) { content }
-                    .font(Hax.bodySmall).foregroundStyle(Hax.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                // the body scrolls once the dialog would outgrow the window; the title bar and the actions stay put
+                ViewThatFits(in: .vertical) {
+                    panel
+                    ScrollView { panel }
+                }
                 Rectangle().fill(Hax.borderSubtle).frame(height: 1)
                 HStack(spacing: 8) { Spacer(); actions }.padding(.horizontal, 16).padding(.vertical, 12)
             }
@@ -652,7 +654,14 @@ struct HxDialog<Content: View, Actions: View>: View {
             .surface(Hax.bgCard, border: Hax.borderDefault, radius: Hax.radiusLG)
             .clipShape(RoundedRectangle(cornerRadius: Hax.radiusLG))
             .shadow(color: .black.opacity(0.6), radius: 32, y: 24)
+            .padding(24)  // the scrim's margin: a tall dialog stops short of the window's edge
             .accessibilityAddTraits(.isModal)
         }
+    }
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 12) { content }
+            .font(Hax.bodySmall).foregroundStyle(Hax.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(16)
     }
 }

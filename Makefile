@@ -9,14 +9,16 @@ CC_PAYLOAD := clang -arch x86_64 -arch arm64 -O2 -mmacosx-version-min=10.15 -dyn
 
 payload: $(PAYLOAD)/wineserver_fix.dylib $(PAYLOAD)/winecoreaudio.so
 
-$(PAYLOAD)/wineserver_fix.dylib: native/wineserver_fix.c
+# Both depend on this file too: the compiler flags live here, and a library built with older ones
+# (say, for x86_64 alone) would otherwise count as up to date.
+$(PAYLOAD)/wineserver_fix.dylib: native/wineserver_fix.c Makefile
 	mkdir -p $(PAYLOAD)
 	$(CC_PAYLOAD) $< -o $@
 
 # The wrapper re-exports whatever sits next to it as winecoreaudio_real.so. At link time that is an
 # empty stub with that install name; on the user's machine it is a copy of the real driver, so
 # installing needs no developer tools.
-$(PAYLOAD)/winecoreaudio.so: native/coreaudio_iobuf.c
+$(PAYLOAD)/winecoreaudio.so: native/coreaudio_iobuf.c Makefile
 	mkdir -p build/stub $(PAYLOAD)
 	$(CC_PAYLOAD) -x c /dev/null -install_name @loader_path/winecoreaudio_real.so -o build/stub/winecoreaudio_real.so
 	$(CC_PAYLOAD) $< -framework CoreAudio -Wl,-reexport_library,build/stub/winecoreaudio_real.so -o $@

@@ -178,7 +178,7 @@ reads the system but never changes it, and saves no settings.
   keys and trigger logic, Game Mode, the process list, CoreAudio devices, the article parser.
 - `Sources/MGF` — the SwiftUI app. `Hax.swift` is the design system (tokens and components),
   `AppModel.swift` the state, the rest are screens.
-- `native/` — the two C libraries that end up inside CrossOver. `make payload` builds them for x86_64.
+- `native/` — the two C libraries that end up inside CrossOver. `make payload` builds them universal (x86_64 and arm64).
 - `Tests/MGFCoreTests` — install and revert against a throwaway CrossOver tree, the wrapper script
   round trip, the write probe, the quarantine flag, triggers, the article parser, the grid.
 - `scripts/` — app bundling, the installer, the translation check, the asset downloader.

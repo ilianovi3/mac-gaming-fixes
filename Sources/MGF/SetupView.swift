@@ -374,7 +374,7 @@ struct SetupView: View {
                                        label: feature.title, detail: Self.pitch(id).pain)
                                 .disabled(applied)
                             Spacer(minLength: 8)
-                            Text(verbatim: applied ? L("applied") : L("files: %d", feature.changes.count))
+                            Text(verbatim: applied ? L("applied") : L("files: %d", model.changes(for: [id]).reduce(0) { $0 + $1.files.count }))
                                 .font(Hax.caption).foregroundStyle(applied ? Hax.success : Hax.textMuted).fixedSize()
                         }
                         .padding(.horizontal, 16).padding(.vertical, 12)

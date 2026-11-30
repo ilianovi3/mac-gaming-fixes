@@ -47,7 +47,7 @@ return open(path, flags, mode);
 
 - `bin/wineserver` становится скриптом-обёрткой из 5 строк
 - `bin/wineserver.orig` — нетронутый оригинал
-- `bin/wineserver.real` — неподписанная копия: у подписанного файла включён hardened runtime, и он игнорирует `DYLD_INSERT_LIBRARIES`
+- `bin/wineserver.real` — копия с ad-hoc подписью: в подписи оригинала включён hardened runtime, а с ним `DYLD_INSERT_LIBRARIES` игнорируется
 - `bin/wineserver_fix.dylib` — внедряемая библиотека
 
 ## проверка

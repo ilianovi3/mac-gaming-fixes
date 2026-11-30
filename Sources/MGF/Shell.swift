@@ -269,27 +269,35 @@ private struct ConfirmDialog: View {
     var body: some View {
         let applying = kind == .apply
         let ids = applying ? model.missingFixes : model.appliedFixes
+        let groups = model.changes(for: ids)
+        // a single bundle is named in the title bar; several get their path above their own list
         HxDialog(title: applying ? L("apply recommended") : L("revert all"),
-                 path: model.crossovers.map { ($0.support.path as NSString).abbreviatingWithTildeInPath }.joined(separator: "\n"), onClose: { model.confirm = nil }) {
+                 path: groups.count == 1 ? tilde(groups[0].crossover) : "", onClose: { model.confirm = nil }) {
             Text(verbatim: applying ? L("these files inside crossover will change. originals are kept next to them.")
                                     : L("these files go back to their originals. wrappers and copies are removed."))
-            VStack(spacing: 0) {
-                let changes = model.changes(for: ids)
-                ForEach(Array(changes.enumerated()), id: \.element) { index, change in
-                    if index > 0 { Rectangle().fill(Hax.borderSubtle).frame(height: 1) }
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        HxBadge(text: applying ? change.tag : change.tag == "NEW" ? "DEL" : "ORIG", tone: applying ? (change.tag == "NEW" ? .info : .accent) : .warning, bracket: true)
-                            .frame(width: 60, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: change.path).foregroundStyle(Hax.textPrimary)
-                            HxHint(applying ? change.note : change.tag == "NEW" ? L("removed") : L("original restored"))
-                        }
-                        Spacer(minLength: 0)
+            ForEach(groups, id: \.crossover.bundle) { group in
+                VStack(alignment: .leading, spacing: 6) {
+                    if groups.count > 1 {
+                        Text(verbatim: tilde(group.crossover)).font(Hax.caption).foregroundStyle(Hax.textMuted).lineLimit(1).truncationMode(.head)
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    VStack(spacing: 0) {
+                        ForEach(Array(group.files.enumerated()), id: \.element) { index, change in
+                            if index > 0 { Rectangle().fill(Hax.borderSubtle).frame(height: 1) }
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                HxBadge(text: applying ? change.tag : change.tag == "NEW" ? "DEL" : "ORIG", tone: applying ? (change.tag == "NEW" ? .info : .accent) : .warning, bracket: true)
+                                    .frame(width: 60, alignment: .leading)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: change.path).foregroundStyle(Hax.textPrimary)
+                                    HxHint(applying ? change.note : change.tag == "NEW" ? L("removed") : L("original restored"))
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                        }
+                    }
+                    .surface(Hax.bgPanel, border: Hax.borderSubtle, radius: Hax.radiusMD)
                 }
             }
-            .surface(Hax.bgPanel, border: Hax.borderSubtle, radius: Hax.radiusMD)
             HxHint(L("anything already running in the bottle keeps the old files: restart steam or the game afterwards"))
         } actions: {
             HxButton(title: L("cancel"), variant: .ghost) { model.confirm = nil }
@@ -300,6 +308,8 @@ private struct ConfirmDialog: View {
             }
         }
     }
+
+    private func tilde(_ crossover: CrossOver) -> String { (crossover.support.path as NSString).abbreviatingWithTildeInPath }
 }
 
 /// Shown when macOS refuses a write into CrossOver: App Management has to be allowed by hand, once.

@@ -13,6 +13,7 @@
 "a number from 0 to 20" = "число от 0 до 20";
 "a number from 1 to 100" = "число от 1 до 100";
 "activity" = "активность";
+"ad hoc signed copy the wrapper runs" = "копия с ad-hoc подписью, которую запускает обёртка";
 "add a running app…" = "добавить запущенное приложение…";
 "after" = "после";
 "all" = "все";
@@ -91,8 +92,7 @@
 "one line per registry decision. empty turns logging off" = "одна строка на каждое решение о записи реестра. пустое поле отключает журнал";
 "open at login" = "открывать при входе в систему";
 "optional" = "необязательно";
-"original kept as winecoreaudio.so.orig" = "оригинал сохранён как winecoreaudio.so.orig";
-"original kept as wineserver.orig" = "оригинал сохранён как wineserver.orig";
+"original kept as %@" = "оригинал сохранён как %@";
 "original restored" = "оригинал восстановлен";
 "other" = "другое";
 "output" = "выход";
@@ -140,7 +140,6 @@
 "turns on with %@" = "включится с %@";
 "udp service class" = "класс обслуживания udp";
 "unsaved changes · apply to new wine processes" = "есть несохранённые изменения · действуют для новых процессов wine";
-"unsigned copy the wrapper runs" = "неподписанная копия, которую запускает обёртка";
 "updates and cxpatcher re-patches replace the patched files" = "обновления и повторный патч cxpatcher заменяют пропатченные файлы";
 "virtual" = "виртуальное";
 "voice" = "голос";

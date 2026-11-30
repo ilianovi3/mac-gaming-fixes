@@ -109,7 +109,7 @@ article .bars { max-width: 480px; margin: 16px 0; padding: 12px 14px; border: 1p
 }
 return open(path, flags, mode);</code></pre></figure>
 <h2 id="what-changes-on-disk">what changes on disk</h2>
-<ul><li><code>bin/wineserver</code> becomes a 5-line wrapper script</li><li><code>bin/wineserver.orig</code> is the untouched original</li><li><code>bin/wineserver.real</code> is an unsigned copy: the signed binary has the hardened runtime and ignores <code>DYLD_INSERT_LIBRARIES</code></li><li><code>bin/wineserver_fix.dylib</code> is the injected library</li></ul>
+<ul><li><code>bin/wineserver</code> becomes a 5-line wrapper script</li><li><code>bin/wineserver.orig</code> is the untouched original</li><li><code>bin/wineserver.real</code> is a copy signed ad hoc: the original's signature has the hardened runtime, which ignores <code>DYLD_INSERT_LIBRARIES</code></li><li><code>bin/wineserver_fix.dylib</code> is the injected library</li></ul>
 <h2 id="verify">verify</h2>
 <p>play for a few minutes, then read the log. a game session shows one <code>defer system.reg</code> line every 30 s.</p>
 <figure class="code"><pre><code>tail -f ~/Library/Logs/mgf/regsave.log</code></pre></figure>

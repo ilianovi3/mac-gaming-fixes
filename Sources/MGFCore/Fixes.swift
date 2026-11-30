@@ -238,6 +238,31 @@ public struct Fixes: @unchecked Sendable {
     }
 }
 
+/// A file a fix writes into the bundle, relative to SharedSupport/CrossOver: what is listed before anything
+/// is written. The tests hold the installers to these lists, so they cannot drift from what the installers do.
+public struct FixFile: Hashable {
+    /// `wrapper` takes the place of a stock file, whose original stays next to it as `<name>.orig`; the rest are new files.
+    public enum Kind { case wrapper, serverCopy, library, driverCopy, setting }
+    public let kind: Kind
+    public let path: String
+}
+
+extension CrossOver {
+    /// What installWineserver() writes: a wrapper and a copy per server, and the library they share.
+    public var wineserverFiles: [FixFile] {
+        wineservers.map(\.lastPathComponent).flatMap { [FixFile(kind: .wrapper, path: "bin/\($0)"), FixFile(kind: .serverCopy, path: "bin/\($0).real")] }
+            + [FixFile(kind: .library, path: "bin/wineserver_fix.dylib")]
+    }
+
+    /// What installAudio() writes into each unix library directory.
+    public var audioFiles: [FixFile] {
+        unixLibDirs.map { "lib/wine/" + $0.lastPathComponent }.flatMap {
+            [FixFile(kind: .wrapper, path: $0 + "/winecoreaudio.so"), FixFile(kind: .driverCopy, path: $0 + "/winecoreaudio_real.so"),
+             FixFile(kind: .setting, path: $0 + "/mgf_audio_io_ms")]
+        }
+    }
+}
+
 /// The same fixes kept in several CrossOver bundles side by side (say, a stable and a preview build):
 /// every change goes into each of them, and a fix counts as applied only when all of them carry it alike.
 public struct FixSet: @unchecked Sendable {

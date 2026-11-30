@@ -296,6 +296,27 @@ func signature(of url: URL) -> Signature {
     }
 }
 
+/// The confirmation lists these files before anything is written: the list has to be what the installers do.
+@Test(arguments: [false, true]) func listedFilesAreExactlyWhatTheFixesWrite(preview: Bool) throws {
+    let fake = try FakeCrossOver(preview: preview)
+    defer { fake.cleanUp() }
+    let support = fake.crossover.support.path
+    func files() throws -> Set<String> {
+        Set(try FileManager.default.subpathsOfDirectory(atPath: support).filter { path in
+            var isDirectory: ObjCBool = false
+            return FileManager.default.fileExists(atPath: support + "/" + path, isDirectory: &isDirectory) && !isDirectory.boolValue
+        })
+    }
+    let stock = try files(), listed = fake.crossover.wineserverFiles + fake.crossover.audioFiles
+    try fake.fixes.installWineserver(WineserverConfig(busyCpu: 0.05, udpService: 3, log: nil))
+    try fake.fixes.installAudio(ioMs: 5.33)
+
+    let wrappers = Set(listed.filter { $0.kind == .wrapper }.map(\.path)), new = Set(listed.filter { $0.kind != .wrapper }.map(\.path))
+    #expect(wrappers == stock)                                                             // every stock file is wrapped, and nothing else is
+    #expect(try files().subtracting(stock) == new.union(wrappers.map { $0 + ".orig" }))   // nothing appears that is not listed
+    #expect(fake.crossover.wineserverFiles + fake.crossover.audioFiles == listed)         // a patched bundle lists the same files
+}
+
 @Test func fixSetPatchesEveryBundleAndAgreesOnlyWhenTheyMatch() throws {
     let stable = try FakeCrossOver(), preview = try FakeCrossOver(preview: true)
     defer { stable.cleanUp(); preview.cleanUp() }
