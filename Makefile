@@ -5,7 +5,7 @@ PAYLOAD := Sources/MGF/Resources/Payload
 # and arm64 unix libraries. The libraries are universal, so one payload fits every one of them.
 CC_PAYLOAD := clang -arch x86_64 -arch arm64 -O2 -mmacosx-version-min=10.15 -dynamiclib
 
-.PHONY: payload build dmg run test site clean
+.PHONY: payload build dmg sign run test site clean
 
 payload: $(PAYLOAD)/wineserver_fix.dylib $(PAYLOAD)/winecoreaudio.so $(PAYLOAD)/ntdll.so
 
@@ -36,6 +36,11 @@ build: payload
 # build/MacGamingFixes-<version>.dmg
 dmg: build
 	scripts/dmg.sh
+
+# build/MacGamingFixes-<version>.dmg.sig: the app installs an update only when this signature matches the key
+# it ships with. Both files go into the GitHub release. Needs the release key in the maintainer's keychain.
+sign: dmg
+	swift scripts/sign-update.swift build/MacGamingFixes-$$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" scripts/Info.plist).dmg
 
 run: build
 	open build/MacGamingFixes.app

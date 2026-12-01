@@ -109,7 +109,7 @@ struct HxIcon: View {
 // MARK: button
 
 struct HxButton: View {
-    enum Variant { case primary, secondary, ghost, danger }
+    enum Variant { case primary, secondary, ghost, danger, accent }
     var title: String?
     var variant: Variant = .secondary
     var small = false
@@ -165,6 +165,8 @@ private struct HxButtonStyle: ButtonStyle {
             fill = pressed ? Hax.bgActive : hovering ? Hax.bgRaised : .clear; border = .clear; text = hovering ? Hax.textPrimary : Hax.textSecondary
         case .danger:
             fill = hovering ? Hax.danger.opacity(0.14) : .clear; border = Hax.danger; text = Hax.danger
+        case .accent:   // asks for attention without being the main action: the update button
+            fill = hovering ? Hax.accent.opacity(0.2) : Hax.accentSoft; border = Hax.borderAccent; text = Hax.accent
         }
         return configuration.label
             .foregroundStyle(text)
@@ -519,6 +521,8 @@ struct TermLine: Identifiable, Equatable {
 struct HxTerminal: View {
     let title: String
     let lines: [TermLine]
+    var cursor = true       // the waiting prompt under the last line
+    var wrap = false        // long lines continue on the next row instead of being cut
 
     var body: some View {
         VStack(spacing: 0) {
@@ -534,12 +538,13 @@ struct HxTerminal: View {
                         ForEach(lines) { line in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 if line.kind == .command { Text(verbatim: "❯").fontWeight(.semibold).foregroundStyle(Hax.accent) }
-                                Text(verbatim: line.text).foregroundStyle(line.color).lineLimit(1)
+                                Text(verbatim: line.text).foregroundStyle(line.color).lineLimit(wrap ? nil : 1).lineSpacing(5)
+                                    .fixedSize(horizontal: false, vertical: wrap)
                             }
-                            .frame(height: 22)
+                            .frame(minHeight: 22)
                         }
-                        HStack(spacing: 8) { Text(verbatim: "❯").fontWeight(.semibold).foregroundStyle(Hax.accent); HxCursor() }
-                            .frame(height: 22).id("cursor")
+                        HStack(spacing: 8) { if cursor { Text(verbatim: "❯").fontWeight(.semibold).foregroundStyle(Hax.accent); HxCursor() } }
+                            .frame(height: cursor ? 22 : 0).id("cursor")
                     }
                     .font(Hax.bodySmall)
                     .frame(maxWidth: .infinity, alignment: .leading)

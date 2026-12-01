@@ -1,4 +1,5 @@
 import AppKit
+import MGFCore
 import SwiftUI
 
 /// An empty unified toolbar makes the title bar as tall as our top bar, which centres the system's
@@ -46,6 +47,14 @@ struct MGFApp: App {
 /// MGF_SNAPSHOT=<dir> renders every screen into PNG files without showing a window or changing
 /// anything on the system. Used to check the design and to make screenshots.
 @MainActor enum Snapshot {
+    /// A release as GitHub answers, for the update screens.
+    private static let release = """
+    {"tag_name": "v9.9.0", "html_url": "https://github.com/ilianovi3/mac-gaming-fixes/releases",
+     "body": "- a fix for one more thing that breaks under crossover, with an article on what was measured.\\n- the fixes page shows what each fix was checked on.\\n- mgf looks for a new release when it opens and installs it when you ask.",
+     "assets": [{"name": "MacGamingFixes-9.9.0.dmg", "size": 1300000, "browser_download_url": "https://github.com/ilianovi3/mac-gaming-fixes/releases"},
+                {"name": "MacGamingFixes-9.9.0.dmg.sig", "size": 88, "browser_download_url": "https://github.com/ilianovi3/mac-gaming-fixes/releases"}]}
+    """
+
     static func run(into directory: String) {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -67,8 +76,12 @@ struct MGFApp: App {
             ("tools", { model.screen = .tools }),
             ("settings", { model.screen = .settings }),
             ("dialog", { model.screen = .fixes; model.confirm = .revert }),
+            // the app's own update: the button and the dialog, a refused download, the block in settings
+            ("update", { model.confirm = nil; model.release = Updater.parse(Data(Snapshot.release.utf8), newerThan: "0"); model.updateCheck = .atLaunch; model.updateDialog = true }),
+            ("update-failed", { model.failUpdate(UpdateError.unsigned) }),
+            ("settings-app", { model.closeUpdateDialog(); model.screen = .settings; model.settingsTab = "app" }),
             // a window tall enough to show every card without scrolling
-            ("fixes-tall", { model.confirm = nil; window.setContentSize(NSSize(width: 1240, height: 1420)) }),
+            ("fixes-tall", { model.release = nil; model.screen = .fixes; window.setContentSize(NSSize(width: 1240, height: 1420)) }),
         ]
         var index = 0
         func next() {

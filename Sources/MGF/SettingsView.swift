@@ -14,7 +14,6 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var tab = "paths"
     @State private var draft = Settings()
     @State private var baseline = Settings()
     @State private var busyCpu = ""
@@ -49,9 +48,10 @@ struct SettingsView: View {
     }
 
     var body: some View {
+        let tab = model.settingsTab
         let pathProblem = model.crossoverProblem(draft.crossoverPath) ?? (draft.morePaths ?? []).lazy.compactMap(model.crossoverProblem).first
         VStack(alignment: .leading, spacing: 0) {
-            HxTabs(items: [("paths", L("paths")), ("fixes", L("fixes")), ("app", L("app"))], selection: $tab).reveal(0)
+            HxTabs(items: [("paths", L("paths")), ("fixes", L("fixes")), ("app", L("app"))], selection: Binding(get: { model.settingsTab }, set: { model.settingsTab = $0 })).reveal(0)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     switch tab {
@@ -159,6 +159,38 @@ struct SettingsView: View {
                  selection: draft.language ?? "", hint: L("the interface and the articles switch when you save")) { draft.language = $0.isEmpty ? nil : $0 }
         HxSwitch(isOn: $loginItem, label: L("open at login"))
         HxHint(L("triggers only work while the app is running. closing the window quits it"))
+        HxLabel(L("updates"))
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(verbatim: L("version %@", appVersion))
+                    if let release = model.release {
+                        HxBadge(text: "NEW", tone: .accent, bracket: true)
+                        Text(verbatim: L("%@ is out", release.version))
+                    } else if model.updateCheck == .atLaunch || model.updateCheck == .justNow {
+                        HxBadge(text: "OK", tone: .success, bracket: true)
+                        Text(verbatim: L("up to date"))
+                    }
+                }
+                .font(Hax.bodySmall).foregroundStyle(Hax.textPrimary)
+                switch model.updateCheck {
+                case .none, .running: HxHint(L("not checked yet"))
+                case .atLaunch: HxHint(L("checked when the app opened"))
+                case .justNow: HxHint(L("checked just now"))
+                case .failed: HxHint(L("could not reach github"), tone: .warning)
+                }
+            }
+            Spacer()
+            if model.release != nil {
+                HxButton(title: L("update"), variant: .primary, prompt: true) { model.updateDialog = true }
+            } else {
+                HxButton(title: L("check now"), icon: "refresh-cw", loading: model.updateCheck == .running) { model.checkForUpdate(manual: true) }
+            }
+        }
+        .padding(16)
+        .overlay(RoundedRectangle(cornerRadius: Hax.radiusMD).strokeBorder(Hax.borderDefault, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+        HxSwitch(isOn: Binding(get: { draft.updates ?? true }, set: { draft.updates = $0 }), label: L("check for updates when the app opens"))
+        HxHint(L("one request to github per launch. nothing is installed without asking"))
         HxLabel(L("macos permission"))
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {

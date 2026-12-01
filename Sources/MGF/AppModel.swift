@@ -95,6 +95,7 @@ struct Settings: Codable, Equatable {
     var wanted: [String]?                            // fixes to keep applied; nil until the disk has been looked at
     var setupDone: Bool?                             // nil until the first-run setup has been finished
     var setupStep: Int?                              // where the setup stands: it survives the relaunch macos asks for
+    var updates: Bool?                               // look for a new release when the app opens; nil counts as on
 
     static func load() -> Settings {
         UserDefaults.standard.data(forKey: "settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings()
@@ -105,9 +106,12 @@ struct Settings: Codable, Equatable {
 @MainActor @Observable final class AppModel {
     enum Screen: Equatable { case fixes, tools, settings, article(FeatureID) }
     enum Confirm { case apply, revert }
+    /// What is known about a newer release: never asked, asking, answered (at launch or just now), no answer.
+    enum UpdateCheck { case none, running, atLaunch, justNow, failed }
 
     var screen: Screen = .fixes
     var category: Category?
+    var settingsTab = "paths"
     var settings = Settings.load() { didSet { if live, settings != oldValue { settings.save() } } }
     var confirm: Confirm?
     var permissionNeeded = false                    // macos refused a write into crossover: explain how to allow it
@@ -135,6 +139,14 @@ struct Settings: Codable, Equatable {
     private(set) var inputVolume: Double?
     private(set) var loginItem = false
     private(set) var busy = false
+
+    // the app's own update
+    var release: Release?                           // a release newer than this build
+    var updateDialog = false
+    var updateCheck = UpdateCheck.none
+    private(set) var updateLog: [TermLine] = []     // the install as it runs; empty until it is started
+    private(set) var updating = false
+    private(set) var updateFailed = false
 
     /// false while rendering snapshots and in a dry run: read the system, never change it, settings included.
     @ObservationIgnored let live: Bool
@@ -171,6 +183,7 @@ struct Settings: Codable, Equatable {
         }
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.poll() } }
         evaluateTriggers()
+        if !inSetup, settings.updates ?? true { checkForUpdate() }
     }
 
     // MARK: derived state
@@ -494,6 +507,68 @@ struct Settings: Codable, Equatable {
         guard live, want != loginItem else { return }
         do { try want ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() } catch { fail(L("open at login"), error) }
         loginItem = SMAppService.mainApp.status == .enabled
+    }
+
+    // MARK: the app's own update
+
+    private var updater: Updater { Updater(repo: String(repoURL.path.dropFirst())) }
+
+    /// One request to GitHub. Finding a release only shows the button: nothing is downloaded until the user asks.
+    func checkForUpdate(manual: Bool = false) {
+        guard live, updateCheck != .running, !updating else { return }
+        updateCheck = .running
+        Task {
+            do {
+                release = try await updater.latest(newerThan: appVersion)
+                updateCheck = manual ? .justNow : .atLaunch
+            } catch { updateCheck = .failed }
+        }
+    }
+
+    /// Downloads the release, checks its signature, replaces this app with it and starts the new one.
+    func installUpdate() {
+        guard live, !updating, !busy, let release else { return }
+        let app = Bundle.main.bundleURL, id = Bundle.main.bundleIdentifier ?? ""
+        updating = true
+        updateFailed = false
+        updateLog = [TermLine(kind: .command, text: "mgf update " + release.version)]
+        Task {
+            do {
+                let image = try await updater.download(release)
+                updateLog.append(TermLine(kind: .ok, text: "[ OK ] " + L("downloaded %@ · %@", image.lastPathComponent, String(format: "%.1f mb", Double(release.size) / 1e6))))
+                updateLog.append(TermLine(kind: .ok, text: "[ OK ] " + L("signed with the mgf release key")))
+                try await Task.detached { try Updater.install(image: image, over: app, bundleID: id, version: release.version) }.value
+                try? FileManager.default.removeItem(at: image.deletingLastPathComponent())
+                updateLog.append(TermLine(kind: .ok, text: "[ OK ] " + L("installed over %@", app.path)))
+                updateLog.append(TermLine(kind: .output, text: "[INFO] " + L("restarting")))
+                Updater.relaunch(app)
+                try? await Task.sleep(for: .milliseconds(700))  // long enough to read the last line
+                NSApp.terminate(nil)
+            } catch { failUpdate(error) }
+        }
+    }
+
+    /// The install stopped before the app was replaced: say why, and leave the release page as the way out.
+    func failUpdate(_ error: Error) {
+        let reason: String
+        switch error as? UpdateError {
+        case .unsigned: reason = L("the download is not signed with the mgf release key")
+        case .foreign: reason = L("the download does not hold this app at that version")
+        case .readOnly(let path): reason = L("cannot write to %@", path)
+        case nil: reason = error.localizedDescription
+        }
+        if updateLog.isEmpty, let release { updateLog = [TermLine(kind: .command, text: "mgf update " + release.version)] }
+        updateLog.append(TermLine(kind: .error, text: "[FAIL] " + reason))
+        updateLog.append(TermLine(kind: .comment, text: "// " + L("nothing was changed. the release page has the same file to install by hand.")))
+        updating = false
+        updateFailed = true
+    }
+
+    func closeUpdateDialog() {
+        guard !updating else { return }     // the app is being replaced: there is nothing to go back to
+        updateDialog = false
+        updateFailed = false
+        updateLog = []
     }
 
     // MARK: settings

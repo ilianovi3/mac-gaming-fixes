@@ -11,8 +11,9 @@ struct RootView: View {
             if model.inSetup { SetupView() } else { main }
         }
         .background(Hax.bgPage)
-        .blur(radius: model.confirm == nil && !model.permissionNeeded ? 0 : 2)
+        .blur(radius: model.confirm == nil && !model.permissionNeeded && !model.updateDialog ? 0 : 2)
         .overlay { if let confirm = model.confirm { ConfirmDialog(kind: confirm).transition(.opacity) } }
+        .overlay { if model.updateDialog, let release = model.release { UpdateDialog(release: release).transition(.opacity) } }
         .overlay { if model.permissionNeeded { PermissionDialog().transition(.opacity) } }
         .overlay(alignment: .bottomTrailing) {
             VStack(spacing: 8) {
@@ -26,6 +27,7 @@ struct RootView: View {
         .animation(Hax.ease(Hax.base), value: model.toasts)
         .animation(Hax.ease(Hax.base), value: model.confirm)
         .animation(Hax.ease(Hax.base), value: model.permissionNeeded)
+        .animation(Hax.ease(Hax.base), value: model.updateDialog)
         .onExitCommand { if case .article = model.screen, model.confirm == nil { model.screen = model.page } }
         .id(model.settings.language)    // a new language rebuilds every view: strings are read while drawing
         .frame(minWidth: 1100, minHeight: 640)
@@ -213,6 +215,9 @@ private struct Topbar: View {
                 }
             }
             Spacer(minLength: 16)
+            if let release = model.release {    // asks, never opens by itself
+                HxButton(title: L("update %@", release.version), variant: .accent, small: true, icon: "arrow-down-to-line") { model.updateDialog = true }
+            }
             let applied = model.appliedFixes.count
             HxBadge(text: L("%d/%d fixes applied", applied, FeatureID.fixes.count), tone: applied > 0 ? .success : .neutral, dot: true, pulse: applied > 0)
             HxButton(variant: .ghost, icon: "settings", help: L("settings")) { model.screen = .settings }
@@ -310,6 +315,48 @@ private struct ConfirmDialog: View {
     }
 
     private func tilde(_ crossover: CrossOver) -> String { (crossover.support.path as NSString).abbreviatingWithTildeInPath }
+}
+
+/// The app's own update: what is new, then the install as it runs. On a failure nothing was changed, and the
+/// release page stays one click away.
+private struct UpdateDialog: View {
+    @Environment(AppModel.self) private var model
+    let release: Release
+
+    var body: some View {
+        HxDialog(title: L("update to %@", release.version), path: "v\(appVersion) → v\(release.version)", onClose: model.closeUpdateDialog) {
+            if model.updateLog.isEmpty {
+                if !release.notes.isEmpty {
+                    Text(verbatim: L("what is new").uppercased()).font(Hax.overline).tracking(0.9).foregroundStyle(Hax.textMuted)
+                    notes   // a long list scrolls with the dialog's body
+                }
+                HxHint(L("mgf restarts. settings and applied fixes stay as they are."))
+                HxHint(L("macos ties app management to each build and will ask for it again."))
+            } else {
+                HxTerminal(title: "mgf — update", lines: model.updateLog, cursor: model.updating, wrap: true).frame(height: 190)
+            }
+        } actions: {
+            if model.updating {
+                HxButton(title: L("updating"), variant: .primary, loading: true) {}.disabled(true)
+            } else {
+                HxButton(title: model.updateFailed ? L("close") : L("later"), variant: .ghost, action: model.closeUpdateDialog)
+                HxButton(title: L("release page"), variant: .ghost, iconRight: "arrow-up-right") { NSWorkspace.shared.open(release.page) }
+                HxButton(title: model.updateFailed ? L("try again") : L("update and restart"), variant: .primary, prompt: true) { model.installUpdate() }
+            }
+        }
+    }
+
+    private var notes: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(release.notes, id: \.self) { note in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: "▸").foregroundStyle(Hax.accent)
+                    Text(verbatim: note).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 }
 
 /// Shown when macOS refuses a write into CrossOver: App Management has to be allowed by hand, once.

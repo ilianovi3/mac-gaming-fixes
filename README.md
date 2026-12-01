@@ -114,6 +114,22 @@ fixes back (`settings → fixes → re-apply fixes after a crossover update`); w
 leaves the switches to you. The same holds for any Wine distribution: the fix lives in files the update
 overwrites.
 
+### Updating MacGamingFixes
+
+From 0.3.0 the app updates itself. When it opens, it asks GitHub once whether a newer release exists
+(one request to `api.github.com`, nothing about you or your Mac in it; `settings → app` turns it off).
+A newer release only puts an `update` button in the top bar. Pressing it shows what is new, and
+`update and restart` downloads the installer, checks it, replaces the app and opens the new one.
+Settings and applied fixes stay as they are.
+
+The download is installed only when it carries a signature made with the project's release key
+(Ed25519; the public half is in `Sources/MGFCore/Updater.swift`). An account takeover or a swapped file
+on GitHub is not enough to get code onto your Mac through the updater. If anything fails, the app is
+left as it was and the dialog links to the release page, where the same file can be installed by hand.
+
+macOS ties the App Management permission to the exact build, so it asks for it again after an update.
+Versions before 0.3.0 have no updater: install 0.3.0 by hand once.
+
 ### The first launch: this build is not signed by Apple
 
 There is no Apple Developer certificate behind this project, so the app is signed ad hoc and is not
@@ -172,6 +188,7 @@ Needs Xcode (Swift 5.10 or newer and clang). The font and icons are in the tree;
 ```sh
 make build   # build/MacGamingFixes.app
 make dmg     # build/MacGamingFixes-<version>.dmg, the installer
+make sign    # the installer plus its .sig for the in-app updater (maintainer's release key)
 make test    # core tests + the translation check
 make run     # build and open
 make site    # docs/: the GitHub Pages site and the social preview image
@@ -179,6 +196,11 @@ make site    # docs/: the GitHub Pages site and the social preview image
 
 `make dmg` lets Finder lay the installer window out, so it needs a desktop session and the window
 flashes on screen once. The picture behind the icons is `assets/dmg/background.png` and its 2x twin.
+
+A release is the installer and its signature: `make sign` writes `MacGamingFixes-<version>.dmg.sig`
+with the release key from the maintainer's login keychain (`scripts/sign-update.swift` creates the key
+on its first run and prints the public half). A fork that ships its own releases puts its own public key
+and repository into the source; without a `.sig` the app still offers the release page.
 
 `MGF_SNAPSHOT=<dir> build/MacGamingFixes.app/Contents/MacOS/MacGamingFixes` renders every screen into
 PNG files without opening a window or touching the system. Add `-AppleLanguages "(ru)"` for Russian.
@@ -188,13 +210,15 @@ reads the system but never changes it, and saves no settings.
 ## Layout
 
 - `Sources/MGFCore` — everything that touches the system: patching CrossOver (`Fixes.swift`), function
-  keys and trigger logic, Game Mode, the process list, CoreAudio devices, the article parser.
+  keys and trigger logic, Game Mode, the process list, CoreAudio devices, the article parser, the
+  updater (`Updater.swift`).
 - `Sources/MGF` — the SwiftUI app. `Hax.swift` is the design system (tokens and components),
   `AppModel.swift` the state, the rest are screens.
 - `native/` — the C libraries that end up inside CrossOver. `make payload` builds them universal (x86_64 and arm64).
 - `Tests/MGFCoreTests` — install and revert against a throwaway CrossOver tree, the wrapper script
-  round trip, the write probe, the quarantine flag, triggers, the article parser, the grid.
-- `scripts/` — app bundling, the installer, the translation check, the asset downloader.
+  round trip, the write probe, the quarantine flag, triggers, the article parser, the grid, the
+  updater (version order, the signature, replacing an app from a real disk image).
+- `scripts/` — app bundling, the installer, release signing, the translation check, the asset downloader.
 - `assets/` — sources of the app icon and wordmark, and the installer's background.
 - `docs/` — the GitHub Pages site at [mgf.been.earth](https://mgf.been.earth/):
   two landing pages and the articles as HTML, all written by `scripts/site.py` from the Markdown
@@ -214,6 +238,11 @@ reads the system but never changes it, and saves no settings.
   left alone, and reverting restores the stock library byte for byte. Not run yet: a launch from the
   Steam client, a match in a game with anti-cheat while the wrapper is in place, bottles on other
   graphics backends.
+- The updater was checked piece by piece: the signed 0.3.0 installer replaced a copy of the app marked
+  as an older version and the result runs; an installer with one byte added is refused; an app
+  started the usual way replaces itself in `/Applications` and in `~/Applications` and the new build
+  opens. The whole path from the button, against a release on GitHub, has not been run: 0.3.0 is the
+  first version that has an updater.
 - The release is ad hoc signed and not notarized. macOS ties the App Management permission to the
   signature, so a local ad hoc build loses it on every rebuild;
   `MGF_SIGN_IDENTITY="Apple Development: …" make build` signs with a stable identity instead.
@@ -255,5 +284,7 @@ Windows-игры на Mac через CrossOver: **CS2 и Deadlock лагают �
   открыть», или в терминале `xattr -dr com.apple.quarantine /Applications/MacGamingFixes.app`.
 - После применения перезапустите Steam или игру: уже запущенные используют старые файлы.
 - После обновления CrossOver фиксы слетают: откройте приложение, оно вернёт их само.
+- С версии 0.3.0 приложение обновляется само: при запуске один раз спрашивает GitHub о новом релизе
+  (отключается в настройках), ставит его только по кнопке и только если файл подписан ключом проекта.
 - Whisky и Game Porting Toolkit пока не поддерживаются.
 - Вопросы и баги: contact@been.earth.
