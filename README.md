@@ -9,10 +9,11 @@ that no game setting or macOS setting fixes: the game **stutters every 30 second
 **constant net jitter** and late packets, and the **sound crackles** while your **mic cuts out** in
 voice chat. MacGamingFixes (MGF) is a small macOS app for Apple silicon that removes all three by
 patching CrossOver's Wine, and keeps two chores one click away: **F1–F12 without holding Fn**, and
-switching **headphones and microphone** before a match. Every fix is a switch, and switching it off
-puts the original files back.
+switching **headphones and microphone** before a match. A fourth fix is for RPG Maker games, Electron
+apps and Chromium browsers that open as an **empty window** under CrossOver. Every fix is a switch, and
+switching it off puts the original files back.
 
-**[Download the latest release](https://github.com/been-earth/mac-gaming-fixes/releases/latest)** ·
+**[Download the latest release](https://github.com/ilianovi3/mac-gaming-fixes/releases/latest)** ·
 **[mgf.been.earth](https://mgf.been.earth/)** ·
 interface in English and Russian · [RU](#ru)
 
@@ -23,6 +24,7 @@ interface in English and Russian · [RU](#ru)
 | **CS2 or Deadlock stutters every 30 seconds on Mac**: the game freezes for a quarter of a second, the net jitter graph spikes and the game catches up in one jump | Wine rewrites its registry every 30 s and freezes the whole bottle while it does | **registry save deferral** holds the save back while a game runs and lets it through when the bottle is idle or exits | longest stall 264 ms → 10 ms |
 | **High net jitter in CS2 on Mac over Wi-Fi** although the connection itself is fine: packets arrive late, in bursts | The Wi-Fi chip holds packets for up to 25 ms unless a socket asks for real-time service, and Wine never asks | **low-latency wi-fi** tags every UDP socket in the bottle | median to the router 8.7 ms → 3.8 ms, late packets 25 % → 1.2 % |
 | **Crackling, popping sound in CrossOver games and a choppy mic in voice chat**, unless the audio device runs at 96 kHz | At 44.1 and 48 kHz CoreAudio hands Wine blocks that outlast Wine's 10 ms period | **audio buffer fix** asks for a 5.3 ms buffer at any sample rate | silence inserted 6.3 % → 0.1 %, microphone audio lost 6.9 % → 0.2 % |
+| **An RPG Maker game, an Electron app or Edge opens a blank window in CrossOver**: the title bar is there, the picture never comes | Chromium draws through a second process, and under CrossOver that process crashes when it presents into a window it does not own | **blank window fix** makes the app draw inside its own process (adds `--in-process-gpu --no-sandbox` to every Chromium app as it starts) | an RPG Maker MZ game, Vortex and Edge: empty window → draws |
 
 The numbers come from one MacBook Pro (M3 Max) with CrossOver 26 and Deadlock. Each fix has an
 article in the app with the method and the figures; the same articles are the Markdown files in
@@ -63,6 +65,16 @@ any sample rate, so the 96 kHz device is no longer needed. A separate trap: when
 Bluetooth headset's own microphone as the input, the headset drops to 16 kHz mono; the audio devices
 tool warns about it.
 
+### An RPG Maker game, an Electron app or Edge opens a blank window in CrossOver
+
+The process is running, the window has its title bar and nothing below it. Everything built on Chromium
+does this on the D3DMetal backend: NW.js games (RPG Maker MV and MZ), Electron apps, Chromium browsers.
+Chromium draws from a second process, the GPU process, and under CrossOver that process crashes when it
+presents into a window it does not own; started with `--enable-logging=stderr`, the app reports
+`The GPU process has crashed 3 time(s)`. **Blank window fix** makes every Chromium app draw inside its
+own process, with no flags to add per app. It also switches Chromium's sandbox off for these apps,
+which Chrome and Edge mention in a bar under the toolbar.
+
 ### F1–F12 do not work in games on a MacBook without Fn
 
 macOS has the switch (Keyboard → "Use F1, F2, etc. keys as standard function keys"), buried and manual.
@@ -86,7 +98,7 @@ machine so far: MacBook Pro M3 Max, macOS 27, CrossOver 26.0. Apple silicon only
 ## Install
 
 1. Download `MacGamingFixes-<version>.dmg` from
-   [Releases](https://github.com/been-earth/mac-gaming-fixes/releases/latest) and open it.
+   [Releases](https://github.com/ilianovi3/mac-gaming-fixes/releases/latest) and open it.
 2. Drag MacGamingFixes into Applications.
 3. Allow the first launch, as described below.
 4. Open the app. The setup takes a minute: language, where CrossOver is, one macOS permission, which
@@ -125,22 +137,23 @@ You do not have to trust the download: the source is all here, and `make build` 
 - A Mac with Apple silicon. The release build is arm64 only.
 - macOS 14 or later. It is built and tested on macOS 27.0; earlier versions are untested.
 - [CrossOver](https://www.codeweavers.com/crossover), tested with CrossOver 26.0 (an install patched
-  by CXPatcher; the two files the fixes replace are CrossOver's own). The fixes patch CrossOver's Wine;
+  by CXPatcher; the files the fixes replace are CrossOver's own). The fixes patch CrossOver's Wine;
   other Wine builds (Whisky, Game Porting Toolkit, Homebrew) are not supported.
 - The App Management permission (System Settings → Privacy & Security), which the setup asks for.
   No admin password, no SIP changes, no Full Disk Access.
-- Nothing else to install: the two libraries that go inside CrossOver ship in the app. Xcode is needed
+- Nothing else to install: the libraries that go inside CrossOver ship in the app. Xcode is needed
   only to build from source.
 
 The tools need neither CrossOver nor the permission.
 
 ## What it changes on your Mac
 
-The three fixes are written inside the CrossOver bundle (the path is a setting). Every original file
+The fixes are written inside the CrossOver bundle (the path is a setting). Every original file
 is kept next to its replacement and `revert all` puts them back:
 
 - `bin/wineserver` becomes a wrapper script; the original is `wineserver.orig`
 - `lib/wine/x86_64-unix/winecoreaudio.so` becomes a wrapper library; the original is `winecoreaudio.so.orig`
+- `lib/wine/x86_64-unix/ntdll.so` becomes a wrapper library; the original is `ntdll.so.orig`
 
 macOS does not let one app change another until you allow it: the setup asks you to turn on
 **System Settings → Privacy & Security → App Management** for the app, and `settings → app` shows whether
@@ -178,7 +191,7 @@ reads the system but never changes it, and saves no settings.
   keys and trigger logic, Game Mode, the process list, CoreAudio devices, the article parser.
 - `Sources/MGF` — the SwiftUI app. `Hax.swift` is the design system (tokens and components),
   `AppModel.swift` the state, the rest are screens.
-- `native/` — the two C libraries that end up inside CrossOver. `make payload` builds them universal (x86_64 and arm64).
+- `native/` — the C libraries that end up inside CrossOver. `make payload` builds them universal (x86_64 and arm64).
 - `Tests/MGFCoreTests` — install and revert against a throwaway CrossOver tree, the wrapper script
   round trip, the write probe, the quarantine flag, triggers, the article parser, the grid.
 - `scripts/` — app bundling, the installer, the translation check, the asset downloader.
@@ -196,6 +209,11 @@ reads the system but never changes it, and saves no settings.
   app's own build of the two libraries was then checked in Wine on a copy of CrossOver: the server
   starts, defers registry saves and flushes them on exit, and inserted silence drops from 2.4 % to
   0.0–0.7 % at 48 kHz. That build has not been through a match yet.
+- The blank window fix was checked on a copy of CrossOver joined to a real Steam bottle, installed by
+  the app's own code: an RPG Maker MZ game, Vortex and Edge draw, a program that is not Chromium is
+  left alone, and reverting restores the stock library byte for byte. Not run yet: a launch from the
+  Steam client, a match in a game with anti-cheat while the wrapper is in place, bottles on other
+  graphics backends.
 - The release is ad hoc signed and not notarized. macOS ties the App Management permission to the
   signature, so a local ad hoc build loses it on every rebuild;
   `MGF_SIGN_IDENTITY="Apple Development: …" make build` signs with a stable identity instead.
@@ -208,7 +226,7 @@ reads the system but never changes it, and saves no settings.
 - Ilia Novikov ([@ilianovi3](https://github.com/ilianovi3)) — author and maintainer.
 
 Bug reports, questions, and bottles that are not CrossOver:
-[issues](https://github.com/been-earth/mac-gaming-fixes/issues) or **contact@been.earth**.
+[issues](https://github.com/ilianovi3/mac-gaming-fixes/issues) or **contact@been.earth**.
 
 ## License
 
@@ -226,10 +244,12 @@ MacGamingFixes is not affiliated with CodeWeavers, Valve or Apple.
 Windows-игры на Mac через CrossOver: **CS2 и Deadlock лагают каждые 30 секунд**, по Wi-Fi
 **высокий net jitter**, **звук трещит**, а **микрофон заикается** в голосовом чате. MacGamingFixes —
 приложение для macOS на Apple silicon, которое убирает все три проблемы патчем Wine внутри CrossOver,
-и два инструмента рядом: **F1–F12 без Fn** и выбор наушников и микрофона перед матчем. Интерфейс на
+и два инструмента рядом: **F1–F12 без Fn** и выбор наушников и микрофона перед матчем. Четвёртый фикс —
+для игр на RPG Maker, приложений на Electron и браузеров, которые под CrossOver открываются
+**пустым окном**. Интерфейс на
 русском, у каждого фикса — статья с замерами, любой фикс отключается одним переключателем.
 
-- Установка: скачать `.dmg` из [релизов](https://github.com/been-earth/mac-gaming-fixes/releases/latest),
+- Установка: скачать `.dmg` из [релизов](https://github.com/ilianovi3/mac-gaming-fixes/releases/latest),
   перетащить в «Программы», разрешить первый запуск. Сборка без сертификата Apple, поэтому macOS
   остановит её один раз: Системные настройки → Конфиденциальность и безопасность → «Всё равно
   открыть», или в терминале `xattr -dr com.apple.quarantine /Applications/MacGamingFixes.app`.

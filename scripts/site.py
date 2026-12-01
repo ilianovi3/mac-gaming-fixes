@@ -8,13 +8,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs'
 RES = ROOT / 'Sources/MGF/Resources'
 BASE = 'https://mgf.been.earth/'  # docs/CNAME; github.io redirects here
-REPO = 'https://github.com/been-earth/mac-gaming-fixes'
+REPO = 'https://github.com/ilianovi3/mac-gaming-fixes'
 VERSION = re.search(r'CFBundleShortVersionString</key><string>([^<]+)', (ROOT / 'scripts/Info.plist').read_text()).group(1)
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
-SLUGS = ['registry-save-deferral', 'low-latency-wifi', 'audio-buffer-fix', 'function-keys', 'audio-devices']
-ICONS = dict(zip(SLUGS, ['save-off', 'wifi', 'audio-lines', 'keyboard', 'headphones']))
-FIXES, TOOLS = SLUGS[:3], SLUGS[3:]
+SLUGS = ['registry-save-deferral', 'low-latency-wifi', 'audio-buffer-fix', 'chromium-blank-window', 'function-keys', 'audio-devices']
+ICONS = dict(zip(SLUGS, ['save-off', 'wifi', 'audio-lines', 'app-window', 'keyboard', 'headphones']))
+FIXES, TOOLS = SLUGS[:4], SLUGS[4:]
 
 # MARK: copy
 
@@ -22,14 +22,15 @@ T = {
 'en': dict(
     lang='en', other='ru', other_label='RU', home='', dir='en',
     title='MacGamingFixes: fix stutter, net jitter and crackling audio in CrossOver games on Mac',
-    description='Free macOS app for Apple silicon that fixes the stutter every 30 seconds, net jitter on Wi-Fi, crackling sound and a choppy mic in CS2, Deadlock and other Windows games running in CrossOver. Plus F1–F12 without Fn and quick audio device switching.',
+    description='Free macOS app for Apple silicon that fixes the stutter every 30 seconds, net jitter on Wi-Fi, crackling sound and a choppy mic in CS2, Deadlock and other Windows games running in CrossOver, and blank windows in RPG Maker games and Electron apps. Plus F1–F12 without Fn and quick audio device switching.',
     h1='windows games in crossover on a mac. no <em>stutter</em>, no <em>net jitter</em>, no <em>crackling sound</em>.',
-    lead='cs2, deadlock or any other windows game through crossover brings three problems no game or macos setting fixes: the game hitches every 30 seconds, wi-fi shows constant net jitter, the sound crackles and your mic cuts out in voice chat. macgamingfixes is a small, free macos app that removes all three by patching crossover\'s wine. every fix is a switch; switching it off restores the original files.',
+    lead='cs2, deadlock or any other windows game through crossover brings three problems no game or macos setting fixes: the game hitches every 30 seconds, wi-fi shows constant net jitter, the sound crackles and your mic cuts out in voice chat. macgamingfixes is a small, free macos app that removes all three by patching crossover\'s wine. a fourth fix is for rpg maker games, electron apps and browsers that open as an empty window. every fix is a switch; switching it off restores the original files.',
     download=f'download {VERSION} · dmg', source='source on github',
     facts='apple silicon · macos 14+ · crossover 26 · mit license · english and russian',
     nav=[('#fixes', 'fixes'), ('#faq', 'is this my problem?'), ('#install', 'install')],
-    fixes_h='three fixes inside crossover', fixes_p='measured on one macbook pro m3 max with crossover 26.0 and deadlock. every card opens the article with the method and the figures.',
+    fixes_h='four fixes inside crossover', fixes_p='measured on one macbook pro m3 max with crossover 26.0 and deadlock. every card opens the article with the method and the figures.',
     before='before', after='after', how='how it works',
+    checks=('checked on', [('rpg maker mz game', 'nw.js'), ('vortex 2.6', 'electron'), ('edge 155', 'chromium')]),
     tools_h='two tools for macos', tools_p='they change ordinary macos settings, nothing inside crossover, and take effect at once.',
     faq_h='is this my problem?',
     install_h='install', steps=[
@@ -50,6 +51,8 @@ T = {
          'two different things. jitter that shows up only on the mac, with a connection that is otherwise fine, is usually the wi-fi chip\'s power saving: it holds packets for up to 25 ms unless a socket asks for real-time service, which native games do and wine does not. <a href="en/low-latency-wifi.html">low-latency wi-fi</a> fixes that part. packet loss measured past your router (the provider, the game relay) is not on your mac and nothing here changes it; <code>ping</code> your router and then a relay to tell the two apart. playing on battery adds spikes of 100 ms and more on top of everything: plug the charger in.'),
         ('crackling, popping audio in crossover games; mic cuts out in discord or voice chat',
          'the usual advice is to set the output device to 96 khz in audio midi setup. it works because at 96 khz coreaudio\'s 512-frame block is shorter than wine\'s 10 ms audio period. bluetooth headsets and most usb microphones cannot run at 96 khz, so at 44.1 or 48 khz playback gets silence inserted and the microphone loses about 7 % of what you say. <a href="en/audio-buffer-fix.html">audio buffer fix</a> asks coreaudio for the short block at any sample rate, so the 96 khz device is no longer needed. a separate trap: when macos picks a bluetooth headset\'s own microphone as the input, the headset drops to 16 khz mono; the <a href="en/audio-devices.html">audio devices</a> tool warns about it.'),
+        ('an rpg maker game, an electron app or edge opens a blank window in crossover',
+         'the process is running, the window has its title bar and nothing below it. everything built on chromium does this on the d3dmetal backend: nw.js games (rpg maker mv and mz), electron apps, chromium browsers. chromium draws from a second process, and under crossover that process crashes when it presents into a window it does not own. <a href="en/chromium-blank-window.html">blank window fix</a> makes every chromium app draw inside its own process, with no flags to add per app.'),
         ('f1–f12 do not work in games on a macbook without fn',
          'macos has the switch (keyboard → "use f1, f2, etc. keys as standard function keys"), buried and manual. <a href="en/function-keys.html">function keys</a> flips it at once: by hand, or automatically while the game you pick is running or macos game mode is on.'),
         ('does it work with whisky, game porting toolkit, parallels, or native steam games?',
@@ -61,14 +64,15 @@ T = {
 'ru': dict(
     lang='ru', other='en', other_label='EN', home='../', dir='ru',
     title='MacGamingFixes: лаги, net jitter и треск звука в играх через CrossOver на Mac',
-    description='Бесплатное приложение для macOS на Apple silicon: убирает лаги каждые 30 секунд, net jitter по Wi-Fi, треск звука и заикающийся микрофон в CS2, Deadlock и других Windows-играх через CrossOver. Плюс F1–F12 без Fn и быстрый выбор аудиоустройств.',
+    description='Бесплатное приложение для macOS на Apple silicon: убирает лаги каждые 30 секунд, net jitter по Wi-Fi, треск звука и заикающийся микрофон в CS2, Deadlock и других Windows-играх через CrossOver, а также пустые окна у игр на RPG Maker и приложений на Electron. Плюс F1–F12 без Fn и быстрый выбор аудиоустройств.',
     h1='windows-игры в crossover на mac. без <em>лагов</em>, без <em>net jitter</em>, без <em>треска звука</em>.',
-    lead='cs2, deadlock и любая другая windows-игра через crossover приносят три проблемы, которые не лечатся ни настройками игры, ни настройками macos: игра дёргается каждые 30 секунд, по wi-fi постоянный net jitter, звук трещит, а микрофон заикается в голосовом чате. macgamingfixes — маленькое бесплатное приложение для macos, которое убирает все три патчем wine внутри crossover. каждый фикс — переключатель; выключили — оригинальные файлы вернулись на место.',
+    lead='cs2, deadlock и любая другая windows-игра через crossover приносят три проблемы, которые не лечатся ни настройками игры, ни настройками macos: игра дёргается каждые 30 секунд, по wi-fi постоянный net jitter, звук трещит, а микрофон заикается в голосовом чате. macgamingfixes — маленькое бесплатное приложение для macos, которое убирает все три патчем wine внутри crossover. четвёртый фикс — для игр на rpg maker, приложений на electron и браузеров, которые открываются пустым окном. каждый фикс — переключатель; выключили — оригинальные файлы вернулись на место.',
     download=f'скачать {VERSION} · dmg', source='исходники на github',
     facts='apple silicon · macos 14+ · crossover 26 · лицензия mit · русский и английский',
     nav=[('#fixes', 'фиксы'), ('#faq', 'это про меня?'), ('#install', 'установка')],
-    fixes_h='три фикса внутри crossover', fixes_p='замерено на одном macbook pro m3 max с crossover 26.0 и deadlock. каждая карточка открывает статью с методом и цифрами.',
+    fixes_h='четыре фикса внутри crossover', fixes_p='замерено на одном macbook pro m3 max с crossover 26.0 и deadlock. каждая карточка открывает статью с методом и цифрами.',
     before='до', after='после', how='как это работает',
+    checks=('проверено на', [('игра на rpg maker mz', 'nw.js'), ('vortex 2.6', 'electron'), ('edge 155', 'chromium')]),
     tools_h='два инструмента для macos', tools_p='они меняют обычные настройки macos, а не crossover, и действуют сразу.',
     faq_h='это про меня?',
     install_h='установка', steps=[
@@ -89,6 +93,8 @@ T = {
          'это две разные вещи. джиттер, который виден только на mac при в целом нормальном соединении, — обычно энергосбережение чипа wi-fi: он придерживает пакеты до 25 мс, пока какой-нибудь сокет не попросит класс реального времени; нативные игры просят, wine — нет. <a href="low-latency-wifi.html">wi-fi без задержек</a> чинит эту часть. потери пакетов за роутером (провайдер, игровой релей) к mac не относятся, и здесь их ничто не исправит; чтобы отличить одно от другого, сделайте <code>ping</code> до роутера, а потом до релея. игра от батареи добавляет сверху всплески по 100 мс и больше: подключите зарядку.'),
         ('треск и щелчки звука в играх через crossover; микрофон заикается в discord или голосовом чате',
          'обычный совет — выставить устройству вывода 96 кгц в audio midi setup. он работает потому, что на 96 кгц блок coreaudio в 512 кадров короче 10-мс аудиопериода wine. bluetooth-гарнитуры и большинство usb-микрофонов 96 кгц не умеют, поэтому на 44.1 и 48 кгц в воспроизведение вставляется тишина, а микрофон теряет около 7 % сказанного. <a href="audio-buffer-fix.html">фикс аудиобуфера</a> просит у coreaudio короткий блок на любой частоте, и устройство на 96 кгц больше не нужно. отдельная ловушка: когда macos выбирает входом микрофон самой bluetooth-гарнитуры, она переходит в 16 кгц моно; инструмент <a href="audio-devices.html">аудиоустройства</a> об этом предупреждает.'),
+        ('игра на rpg maker, приложение на electron или edge открывается пустым окном в crossover',
+         'процесс запущен, у окна есть шапка, а под ней ничего. так ведёт себя всё, что построено на chromium, на бэкенде d3dmetal: игры на nw.js (rpg maker mv и mz), приложения на electron, браузеры на chromium. chromium рисует из второго процесса, и под crossover этот процесс падает, когда выводит картинку в чужое окно. <a href="chromium-blank-window.html">фикс пустого окна</a> заставляет каждое приложение на chromium рисовать внутри своего процесса, без флагов для каждого приложения.'),
         ('f1–f12 не работают в играх на macbook без fn',
          'в macos есть этот переключатель (клавиатура → «использовать клавиши f1, f2 и др. как стандартные функциональные»), но он спрятан и ручной. <a href="function-keys.html">функциональные клавиши</a> переключают его сразу: вручную или автоматически, пока запущена выбранная игра или включён игровой режим macos.'),
         ('работает ли с whisky, game porting toolkit, parallels и нативными играми steam?',
@@ -140,6 +146,9 @@ section { padding: 56px 0; border-top: 1px solid var(--line); } section.hero { b
 .bars .l { grid-column: 1 / -1; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-size: 11px; }
 .bars i { display: block; height: 8px; border-radius: 2px; } .bars i.b { background: var(--warning); } .bars i.a { background: var(--accent); }
 .bars b { font-weight: 500; color: var(--text); white-space: nowrap; }
+.checks { display: grid; gap: 6px; font-size: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.checks .l { color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-size: 11px; }
+.checks div { display: flex; gap: 8px; white-space: nowrap; } .checks em { font-style: normal; color: var(--accent); } .checks b { font-weight: 500; color: var(--text); } .checks i { font-style: normal; color: var(--muted); }
 .faq p { max-width: 820px; margin: 0; }
 ol.steps { margin: 20px 0 0; padding-left: 22px; max-width: 820px; } ol.steps li { margin: 8px 0; padding-left: 4px; }
 .note { max-width: 820px; } .note p { margin: 8px 0; }
@@ -287,11 +296,15 @@ def page(t, path, title, description, body, kind):
 def home(t):
     lang = t['lang']
     cards = []
+    # a fix never sits alone under a full row, as in the app. ponytail: right for four fixes; seven would need 3+2+2
+    fix_grid = 'grid two' if len(FIXES) % 3 == 1 else 'grid'
     for slug in FIXES:
         title, first, m = article_parts(slug, lang)
-        label, unit, before, after = m
+        # a fix without a before/after figure (the window draws or it does not) shows what it was checked on instead of bars
+        label, items = t['checks']
+        checks = f'<div class="checks"><span class="l">{label}</span>' + ''.join(f'<div><em>[ OK ]</em><b>{name}</b><i>· {via}</i></div>' for name, via in items) + '</div>'
         cards.append(f'<div class="card"><div class="t">{icon(ICONS[slug])}{html.escape(title)}</div><p class="use">{inline(first)}</p>'
-                     + bars(t, label, unit, float(before), float(after)) + f'<a class="more" href="{lang}/{slug}.html">{t["how"]} →</a></div>')
+                     + (bars(t, m[0], m[1], float(m[2]), float(m[3])) if m else checks) + f'<a class="more" href="{lang}/{slug}.html">{t["how"]} →</a></div>')
     tools = []
     for slug in TOOLS:
         title, first, _ = article_parts(slug, lang)
@@ -305,7 +318,7 @@ def home(t):
   <div class="btns"><a class="btn primary" href="{REPO}/releases/latest">{icon('arrow-right')}{t['download']}</a><a class="btn" href="{REPO}">{icon('git-fork')}{t['source']}</a></div>
   <p class="facts">{t['facts']}</p>
 </section>
-<section id="fixes"><h2>{t['fixes_h']}</h2><p class="sub">{t['fixes_p']}</p><div class="grid">{''.join(cards)}</div></section>
+<section id="fixes"><h2>{t['fixes_h']}</h2><p class="sub">{t['fixes_p']}</p><div class="{fix_grid}">{''.join(cards)}</div></section>
 <section id="faq" class="faq"><h2>{t['faq_h']}</h2>{faq}</section>
 <section id="tools"><h2>{t['tools_h']}</h2><p class="sub">{t['tools_p']}</p><div class="grid two">{''.join(tools)}</div></section>
 <section id="install"><h2>{t['install_h']}</h2><ol class="steps">{steps}</ol>

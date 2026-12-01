@@ -34,6 +34,12 @@ public struct CrossOver: Equatable {
     /// The audio driver in each unix library directory.
     public var audioDrivers: [URL] { unixLibDirs.map { $0.appendingPathComponent("winecoreaudio.so") } }
 
+    /// Where the unix side of ntdll gets wrapped. x86_64 only: the wrapper reads 64-bit Windows structures
+    /// through this build's exports, and that was checked on the x86_64 Wine alone.
+    public var ntdllDirs: [URL] {
+        [support.appendingPathComponent("lib/wine/x86_64-unix")].filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent("ntdll.so").path) }
+    }
+
     /// True when the bundle holds a Wine server, patched or not.
     public var isValid: Bool { !wineservers.isEmpty }
 

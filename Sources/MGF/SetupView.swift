@@ -171,7 +171,7 @@ struct SetupView: View {
             Image(nsImage: Brand.icon).resizable().interpolation(.high).frame(width: 88, height: 88).accessibilityHidden(true).reveal(0)
             Headline(text: L("windows games on a mac. no *net jitter*, no *broken sound*."), size: min(40, max(28, width * 0.033)))
                 .frame(maxWidth: 900).reveal(1)
-            Text(verbatim: L("mgf patches crossover's wine for online games: three fixes for network stalls and sound, two tools for keys and audio devices. every change can be reverted."))
+            Text(verbatim: L("mgf patches crossover's wine for games: four fixes for network stalls, sound and blank windows, two tools for keys and audio devices. every change can be reverted."))
                 .font(Hax.body).foregroundStyle(Hax.textSecondary).lineSpacing(4).multilineTextAlignment(.center)
                 .frame(maxWidth: 560).fixedSize(horizontal: false, vertical: true).reveal(2)
             VStack(spacing: 12) {
@@ -197,6 +197,7 @@ struct SetupView: View {
         case .regsave: return (L("the game hitches every 30 seconds and the net jitter graph spikes."), L("wine's registry save is held back while you play."))
         case .wifi: return (L("constant net jitter on wi-fi although the connection is fine."), L("game sockets ask the wi-fi chip for real-time service."))
         case .audioBuffer: return (L("crackling sound and a choppy voice in voice chat."), L("a shorter audio buffer at any sample rate. no 96 khz device needed."))
+        case .chromium: return (L("a game or an app opens an empty window with only a title bar."), L("its chromium engine draws inside its own process."))
         case .fkeys: return (L("a game wants f1–f12, the mac wants fn held down."), L("one switch, or automatically when the game starts."))
         case .audioDevices: return (L("headphones and microphone are picked deep in system settings."), L("output, microphone and input level in one place."))
         }
@@ -205,9 +206,10 @@ struct SetupView: View {
     private var pains: some View {
         let features = Feature.all
         return VStack(alignment: .leading, spacing: 24) {
-            head(L("what goes wrong, and what mgf does about it."), L("three fixes go inside crossover. two tools switch macos settings.")).reveal(0)
+            head(L("what goes wrong, and what mgf does about it."), L("four fixes go inside crossover. two tools switch macos settings.")).reveal(0)
             VStack(spacing: 16) {
-                ForEach(Array(gridRows(features.map(\.isFix)).enumerated()), id: \.offset) { index, row in
+                // every card counts as a fix here: six cards make two rows of three, the measured fixes on top
+                ForEach(Array(gridRows(features.map { _ in true }).enumerated()), id: \.offset) { index, row in
                     HStack(alignment: .top, spacing: 16) {
                         ForEach(features[row]) { PainCard(feature: $0).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top) }
                     }

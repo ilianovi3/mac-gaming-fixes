@@ -184,10 +184,10 @@
 "apply 1 fix" = "применить 1 фикс";
 "apply %d fixes" = "применить %d фикса";
 "set up without fixes" = "настроить без фиксов";
-"mgf patches crossover's wine for online games: three fixes for network stalls and sound, two tools for keys and audio devices. every change can be reverted." = "mgf патчит wine внутри crossover для онлайн-игр: три фикса для сетевых фризов и звука, два инструмента для клавиш и аудиоустройств. любое изменение можно откатить.";
+"mgf patches crossover's wine for games: four fixes for network stalls, sound and blank windows, two tools for keys and audio devices. every change can be reverted." = "mgf патчит wine внутри crossover для игр: четыре фикса для сетевых фризов, звука и пустых окон, два инструмента для клавиш и аудиоустройств. любое изменение можно откатить.";
 "detected from macos" = "определён по macos";
 "what goes wrong, and what mgf does about it." = "что ломается и что с этим делает mgf.";
-"three fixes go inside crossover. two tools switch macos settings." = "три фикса ставятся внутрь crossover. два инструмента переключают настройки macos.";
+"four fixes go inside crossover. two tools switch macos settings." = "четыре фикса ставятся внутрь crossover. два инструмента переключают настройки macos.";
 "measured on m3 max, crossover 26.0, deadlock. every card has an article in the app." = "замерено на m3 max, crossover 26.0, deadlock. у каждой карточки есть статья в приложении.";
 "the game hitches every 30 seconds and the net jitter graph spikes." = "игра дёргается каждые 30 секунд, а график net jitter подскакивает.";
 "wine's registry save is held back while you play." = "запись реестра wine откладывается, пока вы играете.";
@@ -236,3 +236,12 @@
 "crossover %@ · gets the same fixes" = "crossover %@ · получает те же фиксы";
 "remove" = "убрать";
 "add another crossover" = "добавить ещё crossover";
+"graphics" = "графика";
+"blank window fix" = "фикс пустого окна";
+"for rpg maker games, electron apps and browsers that open an empty window: the title bar is there, the picture never comes." = "если игра на rpg maker, приложение на electron или браузер открывается пустым окном: шапка есть, картинка не появляется.";
+"chromium draws through a second process, and under crossover that process crashes the moment it presents into a window it does not own. this makes the app draw inside its own process." = "chromium рисует через второй процесс, и под crossover этот процесс падает в тот момент, когда выводит картинку в чужое окно. фикс заставляет приложение рисовать внутри своего процесса.";
+"checked on" = "проверено на";
+"rpg maker mz game" = "игра на rpg maker mz";
+"graphics · wraps ntdll.so · active for apps started after applying" = "графика · оборачивает ntdll.so · действует для приложений, запущенных после применения";
+"a game or an app opens an empty window with only a title bar." = "игра или приложение открывается пустым окном с одной шапкой.";
+"its chromium engine draws inside its own process." = "его движок chromium рисует внутри своего процесса.";

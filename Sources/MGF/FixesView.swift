@@ -195,6 +195,26 @@ struct MeasureBars: View {
     }
 }
 
+/// Evidence for a fix with no number to show: what it was checked on. Sits where the bars sit, in the same frame.
+struct ChecksList: View {
+    let checks: Feature.Checks
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: checks.label.uppercased()).font(Hax.overline).tracking(0.9).foregroundStyle(Hax.textMuted)
+            ForEach(checks.items, id: \.name) { item in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HxBadge(text: "OK", tone: .success, bracket: true)
+                    Text(verbatim: item.name).fontWeight(.medium).foregroundStyle(Hax.textPrimary)
+                    Text(verbatim: "· " + item.via).foregroundStyle(Hax.textMuted)
+                }
+                .font(Hax.mono(12)).lineLimit(1)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
 // MARK: the three kinds of card
 
 private struct FixCard: View {
@@ -209,6 +229,10 @@ private struct FixCard: View {
                 Spacer(minLength: 0)
                 Rectangle().fill(Hax.borderSubtle).frame(height: 1)
                 MeasureBars(measure: measure)
+            } else if let checks = feature.checks {
+                Spacer(minLength: 0)
+                Rectangle().fill(Hax.borderSubtle).frame(height: 1)
+                ChecksList(checks: checks)
             }
         } status: {
             if pending {

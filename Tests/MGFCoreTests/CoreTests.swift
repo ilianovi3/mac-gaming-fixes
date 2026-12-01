@@ -12,6 +12,7 @@ struct FakeCrossOver {
     let payload: URL
     let serverBytes: Data
     let driverBytes = Data("stock audio driver __wine_unix_call_funcs".utf8)
+    let ntdllBytes = Data("stock ntdll __wine_main".utf8)
 
     init(preview: Bool = false, name: String = "CrossOver.app") throws {
         let fm = FileManager.default
@@ -25,6 +26,8 @@ struct FakeCrossOver {
         for server in servers { try fm.copyItem(atPath: "/usr/bin/true", toPath: crossover.bin.appendingPathComponent(server).path) }
         serverBytes = try Data(contentsOf: URL(fileURLWithPath: "/usr/bin/true"))
         for dir in unixDirs { try driverBytes.write(to: dir.appendingPathComponent("winecoreaudio.so")) }
+        try ntdllBytes.write(to: unixDirs[0].appendingPathComponent("ntdll.so"))
+        try Data("ntdll wrapper".utf8).write(to: payload.appendingPathComponent("ntdll.so"))
         try Data("fix dylib".utf8).write(to: payload.appendingPathComponent("wineserver_fix.dylib"))
         try Data("audio wrapper".utf8).write(to: payload.appendingPathComponent("winecoreaudio.so"))
         fixes = Fixes(crossover: crossover, payload: payload)
@@ -47,6 +50,9 @@ struct FakeCrossOver {
             #expect(gridRows(kinds).map(\.count).reduce(0, +) == kinds.count, "\(fixes) fixes, \(tools) tools: a card fell out of the rows")
         }
     }
+    // a fix never sits alone under a full row
+    #expect(gridSpans([true, true, true, true]) == [3, 3, 3, 3])
+    #expect(gridSpans(Array(repeating: true, count: 7)) == [2, 2, 2, 3, 3, 3, 3])
 }
 
 @Test func wrapperScriptReadsBackWhatWasWritten() {
@@ -114,7 +120,36 @@ struct FakeCrossOver {
 
     try fake.fixes.uninstallAudio()
     #expect(try Data(contentsOf: fake.driver) == fake.driverBytes)
-    #expect(fake.names(in: unix) == ["winecoreaudio.so"])
+    #expect(fake.names(in: unix) == ["ntdll.so", "winecoreaudio.so"])
+}
+
+@Test func chromiumFixWrapsNtdllAndRevertsToTheSameBytes() throws {
+    let fake = try FakeCrossOver()
+    defer { fake.cleanUp() }
+    let unix = fake.unix, ntdll = unix.appendingPathComponent("ntdll.so")
+    #expect(!fake.fixes.chromium())
+
+    try fake.fixes.installChromium()
+    try fake.fixes.installChromium()  // again, over our own wrapper: the original must survive
+    #expect(fake.fixes.chromium())
+    #expect(try Data(contentsOf: ntdll) == Data("ntdll wrapper".utf8))
+    #expect(try Data(contentsOf: unix.appendingPathComponent("ntdll.so.orig")) == fake.ntdllBytes)
+    #expect(try Data(contentsOf: unix.appendingPathComponent("ntdll_real.so")) == fake.ntdllBytes)
+
+    try fake.fixes.uninstallChromium()
+    #expect(!fake.fixes.chromium())
+    #expect(try Data(contentsOf: ntdll) == fake.ntdllBytes)
+    #expect(fake.names(in: unix) == ["ntdll.so", "winecoreaudio.so"])
+}
+
+/// A file that is not Wine's ntdll (somebody else's wrapper) is left alone: wrapping it could stop every Wine process from starting.
+@Test func chromiumFixRefusesAnNtdllItDoesNotKnow() throws {
+    let fake = try FakeCrossOver()
+    defer { fake.cleanUp() }
+    let ntdll = fake.unix.appendingPathComponent("ntdll.so")
+    try Data("something else".utf8).write(to: ntdll)
+    #expect(throws: FixError.unexpected(ntdll.path)) { try fake.fixes.installChromium() }
+    #expect(fake.names(in: fake.unix) == ["ntdll.so", "winecoreaudio.so"])
 }
 
 /// A downloaded app is quarantined, and so is every file in it. A library copied into CrossOver with
@@ -124,15 +159,17 @@ struct FakeCrossOver {
     defer { fake.cleanUp() }
     let flag = "com.apple.quarantine", value = Array("0083;00000000;Safari;".utf8)
     func quarantined(_ url: URL) -> Bool { getxattr(url.path, flag, nil, 0, 0, 0) >= 0 }
-    for name in ["wineserver_fix.dylib", "winecoreaudio.so"] {
+    for name in ["wineserver_fix.dylib", "winecoreaudio.so", "ntdll.so"] {
         let file = fake.fixes.payload.appendingPathComponent(name)
         #expect(setxattr(file.path, flag, value, value.count, 0, 0) == 0)
         #expect(quarantined(file))
     }
     try fake.fixes.installWineserver(WineserverConfig(busyCpu: 0.05, udpService: 3, log: nil))
     try fake.fixes.installAudio(ioMs: 5.33)
+    try fake.fixes.installChromium()
     #expect(!quarantined(fake.crossover.bin.appendingPathComponent("wineserver_fix.dylib")))
     #expect(!quarantined(fake.driver))
+    #expect(!quarantined(fake.unix.appendingPathComponent("ntdll.so")))
 }
 
 @Test func writeProbeTellsAllowedFromRefusedWithoutWriting() throws {
@@ -292,7 +329,7 @@ func signature(of url: URL) -> Signature {
     try fake.fixes.uninstallAudio()
     for unix in fake.crossover.unixLibDirs {
         #expect(try Data(contentsOf: unix.appendingPathComponent("winecoreaudio.so")) == fake.driverBytes)
-        #expect(fake.names(in: unix) == ["winecoreaudio.so"])
+        #expect(fake.names(in: unix).filter { $0 != "ntdll.so" } == ["winecoreaudio.so"])
     }
 }
 
@@ -307,14 +344,15 @@ func signature(of url: URL) -> Signature {
             return FileManager.default.fileExists(atPath: support + "/" + path, isDirectory: &isDirectory) && !isDirectory.boolValue
         })
     }
-    let stock = try files(), listed = fake.crossover.wineserverFiles + fake.crossover.audioFiles
+    let stock = try files(), listed = fake.crossover.wineserverFiles + fake.crossover.audioFiles + fake.crossover.chromiumFiles
     try fake.fixes.installWineserver(WineserverConfig(busyCpu: 0.05, udpService: 3, log: nil))
     try fake.fixes.installAudio(ioMs: 5.33)
+    try fake.fixes.installChromium()
 
     let wrappers = Set(listed.filter { $0.kind == .wrapper }.map(\.path)), new = Set(listed.filter { $0.kind != .wrapper }.map(\.path))
     #expect(wrappers == stock)                                                             // every stock file is wrapped, and nothing else is
     #expect(try files().subtracting(stock) == new.union(wrappers.map { $0 + ".orig" }))   // nothing appears that is not listed
-    #expect(fake.crossover.wineserverFiles + fake.crossover.audioFiles == listed)         // a patched bundle lists the same files
+    #expect(fake.crossover.wineserverFiles + fake.crossover.audioFiles + fake.crossover.chromiumFiles == listed)  // a patched bundle lists the same files
 }
 
 @Test func fixSetPatchesEveryBundleAndAgreesOnlyWhenTheyMatch() throws {

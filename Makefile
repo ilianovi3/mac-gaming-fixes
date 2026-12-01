@@ -2,12 +2,12 @@
 # `make test` runs every check.
 PAYLOAD := Sources/MGF/Resources/Payload
 # Stable CrossOver's Wine is x86_64 (it runs under Rosetta); preview builds add a native arm64 server
-# and arm64 unix libraries. Both libraries are universal, so one payload fits every one of them.
+# and arm64 unix libraries. The libraries are universal, so one payload fits every one of them.
 CC_PAYLOAD := clang -arch x86_64 -arch arm64 -O2 -mmacosx-version-min=10.15 -dynamiclib
 
 .PHONY: payload build dmg run test site clean
 
-payload: $(PAYLOAD)/wineserver_fix.dylib $(PAYLOAD)/winecoreaudio.so
+payload: $(PAYLOAD)/wineserver_fix.dylib $(PAYLOAD)/winecoreaudio.so $(PAYLOAD)/ntdll.so
 
 # Both depend on this file too: the compiler flags live here, and a library built with older ones
 # (say, for x86_64 alone) would otherwise count as up to date.
@@ -22,6 +22,12 @@ $(PAYLOAD)/winecoreaudio.so: native/coreaudio_iobuf.c Makefile
 	mkdir -p build/stub $(PAYLOAD)
 	$(CC_PAYLOAD) -x c /dev/null -install_name @loader_path/winecoreaudio_real.so -o build/stub/winecoreaudio_real.so
 	$(CC_PAYLOAD) $< -framework CoreAudio -Wl,-reexport_library,build/stub/winecoreaudio_real.so -o $@
+
+# Same trick for the unix side of ntdll: the wrapper re-exports ntdll_real.so, a copy of the real library.
+$(PAYLOAD)/ntdll.so: native/ntdll_chromium.c Makefile
+	mkdir -p build/stub $(PAYLOAD)
+	$(CC_PAYLOAD) -x c /dev/null -install_name @loader_path/ntdll_real.so -o build/stub/ntdll_real.so
+	$(CC_PAYLOAD) $< -install_name @rpath/ntdll.so -Wl,-reexport_library,build/stub/ntdll_real.so -o $@
 
 build: payload
 	swift build -c release

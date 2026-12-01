@@ -118,7 +118,7 @@ private struct Sidebar: View {
 
             Spacer(minLength: 0)
             Rectangle().fill(Hax.borderSubtle).frame(height: 1)
-            (Text(verbatim: "~ ").foregroundStyle(Hax.accent) + Text(verbatim: "been-earth/mac-gaming-fixes").foregroundStyle(Hax.textSecondary))
+            (Text(verbatim: "~ ").foregroundStyle(Hax.accent) + Text(verbatim: "ilianovi3/mac-gaming-fixes").foregroundStyle(Hax.textSecondary))
                 .font(Hax.mono(11)).lineLimit(1).padding(.horizontal, 16).frame(height: 40)
         }
         .background(Hax.bgPanel)

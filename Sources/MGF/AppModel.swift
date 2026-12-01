@@ -4,28 +4,31 @@ import MGFCore
 import Observation
 import ServiceManagement
 
-let repoURL = URL(string: "https://github.com/been-earth/mac-gaming-fixes")!
+let repoURL = URL(string: "https://github.com/ilianovi3/mac-gaming-fixes")!
 let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
 
 enum Category: String, CaseIterable {
-    case network, audio, input
+    case network, audio, graphics, input
     var title: String {
         switch self {
         case .network: return L("network")
         case .audio: return L("audio")
+        case .graphics: return L("graphics")
         case .input: return L("input")
         }
     }
 }
 
 enum FeatureID: String, CaseIterable, Identifiable {
-    case regsave, wifi, audioBuffer, fkeys, audioDevices
+    case regsave, wifi, audioBuffer, chromium, fkeys, audioDevices
     var id: String { rawValue }
-    static let fixes: [FeatureID] = [.regsave, .wifi, .audioBuffer]
+    static let fixes: [FeatureID] = [.regsave, .wifi, .audioBuffer, .chromium]
 }
 
 struct Feature: Identifiable {
     struct Measure { let label: String, unit: String, before: Double, after: Double }
+    /// Evidence for a fix that has no number to show: the programs it was checked on and what each is built with.
+    struct Checks { struct Item { let name: String, via: String }; let label: String, items: [Item] }
     struct Change: Hashable { let tag: String, path: String, note: String }
 
     let id: FeatureID
@@ -37,6 +40,7 @@ struct Feature: Identifiable {
     let description: String
     let meta: String        // one line under the article title
     var measure: Measure?
+    var checks: Checks?
     var isFix: Bool { FeatureID.fixes.contains(id) }
     /// The page its card lives on: fixes patch CrossOver, tools change macOS settings.
     var home: AppModel.Screen { isFix ? .fixes : .tools }
@@ -58,6 +62,12 @@ struct Feature: Identifiable {
                 description: L("coreaudio hands wine blocks that outlast its 10 ms period at 44.1 and 48 khz, so playback crackles and the mic drops ~7 % of its audio. this asks for a 5.3 ms buffer at any sample rate. no 96 khz device needed."),
                 meta: L("audio · patches winecoreaudio.so · active for games started after applying"),
                 measure: Measure(label: L("silence inserted"), unit: "%", before: 6.3, after: 0.1)),
+        Feature(id: .chromium, category: .graphics, icon: "app-window", slug: "chromium-blank-window", title: L("blank window fix"),
+                useCase: L("for rpg maker games, electron apps and browsers that open an empty window: the title bar is there, the picture never comes."),
+                description: L("chromium draws through a second process, and under crossover that process crashes the moment it presents into a window it does not own. this makes the app draw inside its own process."),
+                meta: L("graphics · wraps ntdll.so · active for apps started after applying"),
+                checks: Checks(label: L("checked on"), items: [.init(name: L("rpg maker mz game"), via: "nw.js"),
+                                                               .init(name: "vortex 2.6", via: "electron"), .init(name: "edge 155", via: "chromium")])),
         Feature(id: .fkeys, category: .input, icon: "keyboard", slug: "function-keys", title: L("function keys"),
                 useCase: L("for games that use f1–f12: press them without holding fn, and get brightness and volume keys back after the match."),
                 description: L("switches the top row between f1–f12 and brightness or media keys at once, no logout. turn it on by hand, or let it follow the apps you pick and macos game mode."),
@@ -109,6 +119,7 @@ struct Settings: Codable, Equatable {
     var crossover: CrossOver? { crossovers.first }
     private(set) var wineserver: WineserverConfig?
     private(set) var audioFix: Double?
+    private(set) var chromiumFix = false
     private(set) var canPatch: Bool?                // app management: macos lets us write into crossover. nil until asked
     private(set) var pending: Set<FeatureID> = []   // changed while Wine was running: waits for a restart
     // Only what the window shows is observed, and only assigned when it changes: the process list as a
@@ -184,6 +195,7 @@ struct Settings: Codable, Equatable {
         case .regsave: return (wineserver?.busyCpu ?? 0) > 0
         case .wifi: return (wineserver?.udpService ?? 0) != 0
         case .audioBuffer: return audioFix != nil
+        case .chromium: return chromiumFix
         case .fkeys: return fkeysOn
         case .audioDevices: return true
         }
@@ -194,6 +206,7 @@ struct Settings: Codable, Equatable {
     func changes(for ids: [FeatureID]) -> [(crossover: CrossOver, files: [Feature.Change])] {
         crossovers.map { crossover in
             let files = (ids.contains(.regsave) || ids.contains(.wifi) ? crossover.wineserverFiles : []) + (ids.contains(.audioBuffer) ? crossover.audioFiles : [])
+                + (ids.contains(.chromium) ? crossover.chromiumFiles : [])
             return (crossover, files.map { file in
                 switch file.kind {
                 case .wrapper: Feature.Change(tag: "WRAP", path: file.path, note: L("original kept as %@", (file.path as NSString).lastPathComponent + ".orig"))
@@ -237,6 +250,7 @@ struct Settings: Codable, Equatable {
     func refreshFixes() {
         wineserver = fixes?.wineserverConfig()
         audioFix = fixes?.audioIOms()
+        chromiumFix = fixes?.chromium() ?? false
         reapplyIfWiped()
     }
 
@@ -345,6 +359,7 @@ struct Settings: Codable, Equatable {
                 do {
                     if ids.contains(.regsave) || ids.contains(.wifi) { try config.isIdle ? fixes.uninstallWineserver() : fixes.installWineserver(config) }
                     if ids.contains(.audioBuffer) { try want.contains(.audioBuffer) ? fixes.installAudio(ioMs: ioMs) : fixes.uninstallAudio() }
+                    if ids.contains(.chromium) { try want.contains(.chromium) ? fixes.installChromium() : fixes.uninstallChromium() }
                     return nil
                 } catch { return error }
             }()
@@ -352,6 +367,7 @@ struct Settings: Codable, Equatable {
                 self.busy = false
                 self.wineserver = fixes.wineserverConfig()
                 self.audioFix = fixes.audioIOms()
+                self.chromiumFix = fixes.chromium()
                 done(failure)
             }
         }

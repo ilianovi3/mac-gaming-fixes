@@ -41,7 +41,7 @@ public struct WineserverConfig: Equatable {
         return """
         #!/bin/sh
         # mgf: injects wineserver_fix.dylib into the Wine server. The untouched original is \(server).orig.
-        # https://github.com/been-earth/mac-gaming-fixes
+        # https://github.com/ilianovi3/mac-gaming-fixes
         d=$(dirname "$0")
         \(env)DYLD_INSERT_LIBRARIES="$d/wineserver_fix.dylib" exec "$d/\(server).real" "$@"
 
@@ -64,7 +64,7 @@ public struct WineserverConfig: Equatable {
     }
 }
 
-/// Installs and removes the two patches inside a CrossOver bundle. Every original file is kept
+/// Installs and removes the patches inside a CrossOver bundle. Every original file is kept
 /// next to its replacement, and new files are renamed into place so running games keep the old ones.
 /// A bundle with several Wine servers or unix library directories (CrossOver Preview) gets each one patched.
 public struct Fixes: @unchecked Sendable {
@@ -181,6 +181,44 @@ public struct Fixes: @unchecked Sendable {
         }
     }
 
+    // MARK: ntdll wrapper (Chromium apps draw in their own process)
+
+    /// True when every ntdll in the bundle is wrapped.
+    public func chromium() -> Bool {
+        let dirs = crossover.ntdllDirs
+        return !dirs.isEmpty && dirs.allSatisfy { exists($0.appendingPathComponent("ntdll.so.orig")) && exists($0.appendingPathComponent("ntdll_real.so")) }
+    }
+
+    public func installChromium() throws {
+        let dirs = crossover.ntdllDirs
+        guard !dirs.isEmpty else { throw FixError.missing(crossover.support.appendingPathComponent("lib/wine/x86_64-unix/ntdll.so").path) }
+        // Check every library before touching any.
+        for unix in dirs where !exists(unix.appendingPathComponent("ntdll.so.orig")) {
+            let ntdll = unix.appendingPathComponent("ntdll.so")
+            // the real library holds Wine's entry point; our wrapper only re-exports it
+            guard let data = try? Data(contentsOf: ntdll), data.range(of: Data("__wine_main".utf8)) != nil else {
+                throw FixError.unexpected(ntdll.path)
+            }
+        }
+        for unix in dirs {
+            let ntdll = unix.appendingPathComponent("ntdll.so")
+            let orig = unix.appendingPathComponent("ntdll.so.orig")
+            if !exists(orig) { try fm.copyItem(at: ntdll, to: orig) }
+            // The copy goes in first: from the moment the wrapper is in place, every new Wine process needs it.
+            try place(orig, at: unix.appendingPathComponent("ntdll_real.so"))
+            try place(payload.appendingPathComponent("ntdll.so"), at: ntdll)
+        }
+    }
+
+    public func uninstallChromium() throws {
+        for unix in crossover.ntdllDirs {
+            let orig = unix.appendingPathComponent("ntdll.so.orig")
+            guard exists(orig) else { continue }
+            try rename(orig, to: unix.appendingPathComponent("ntdll.so"))
+            try? fm.removeItem(at: unix.appendingPathComponent("ntdll_real.so"))
+        }
+    }
+
     /// The value every item agrees on; nil when one has none or two disagree.
     static func agreed<T: Equatable>(_ values: [T?]) -> T? {
         guard let first = values.first ?? nil, values.allSatisfy({ $0 == first }) else { return nil }
@@ -261,6 +299,13 @@ extension CrossOver {
              FixFile(kind: .setting, path: $0 + "/mgf_audio_io_ms")]
         }
     }
+
+    /// What installChromium() writes next to each ntdll.
+    public var chromiumFiles: [FixFile] {
+        ntdllDirs.map { "lib/wine/" + $0.lastPathComponent }.flatMap {
+            [FixFile(kind: .wrapper, path: $0 + "/ntdll.so"), FixFile(kind: .driverCopy, path: $0 + "/ntdll_real.so")]
+        }
+    }
 }
 
 /// The same fixes kept in several CrossOver bundles side by side (say, a stable and a preview build):
@@ -274,9 +319,12 @@ public struct FixSet: @unchecked Sendable {
 
     public func wineserverConfig() -> WineserverConfig? { Fixes.agreed(members.map { $0.wineserverConfig() }) }
     public func audioIOms() -> Double? { Fixes.agreed(members.map { $0.audioIOms() }) }
+    public func chromium() -> Bool { !members.isEmpty && members.allSatisfy { $0.chromium() } }
 
     public func installWineserver(_ config: WineserverConfig) throws { for fixes in members { try fixes.installWineserver(config) } }
     public func uninstallWineserver() throws { for fixes in members { try fixes.uninstallWineserver() } }
     public func installAudio(ioMs: Double) throws { for fixes in members { try fixes.installAudio(ioMs: ioMs) } }
     public func uninstallAudio() throws { for fixes in members { try fixes.uninstallAudio() } }
+    public func installChromium() throws { for fixes in members { try fixes.installChromium() } }
+    public func uninstallChromium() throws { for fixes in members { try fixes.uninstallChromium() } }
 }
