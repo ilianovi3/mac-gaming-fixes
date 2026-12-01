@@ -58,6 +58,9 @@ section { padding: 56px 0; border-top: 1px solid var(--line); } section.hero { b
 .bars .l { grid-column: 1 / -1; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-size: 11px; }
 .bars i { display: block; height: 8px; border-radius: 2px; } .bars i.b { background: var(--warning); } .bars i.a { background: var(--accent); }
 .bars b { font-weight: 500; color: var(--text); white-space: nowrap; }
+.checks { display: grid; gap: 6px; font-size: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.checks .l { color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-size: 11px; }
+.checks div { display: flex; gap: 8px; white-space: nowrap; } .checks em { font-style: normal; color: var(--accent); } .checks b { font-weight: 500; color: var(--text); } .checks i { font-style: normal; color: var(--muted); }
 .faq p { max-width: 820px; margin: 0; }
 ol.steps { margin: 20px 0 0; padding-left: 22px; max-width: 820px; } ol.steps li { margin: 8px 0; padding-left: 4px; }
 .note { max-width: 820px; } .note p { margin: 8px 0; }
@@ -80,7 +83,7 @@ article .bars { max-width: 480px; margin: 16px 0; padding: 12px 14px; border: 1p
 <body>
 <header class="top"><div class="wrap">
   <a class="brand" href="../ru/"><img src="../icon.png" alt="">MacGamingFixes</a>
-  <nav><a class="hide" href="../ru/">все фиксы</a><a href="../en/function-keys.html" hreflang="en">EN</a><a class="gh" href="https://github.com/been-earth/mac-gaming-fixes">github ↗</a></nav>
+  <nav><a class="hide" href="../ru/">все фиксы</a><a href="../en/function-keys.html" hreflang="en">EN</a><a class="gh" href="https://github.com/ilianovi3/mac-gaming-fixes">github ↗</a></nav>
 </div></header>
 <main class="wrap">
 <article>
@@ -103,7 +106,7 @@ article .bars { max-width: 480px; margin: 16px 0; padding: 12px 14px; border: 1p
 <p>триггер выключает только то, что включил сам. если ряд уже был включён или вы переключили его вручную во время игры, он останется таким, каким вы его оставили.</p>
 <h2 id="ограничения">ограничения</h2>
 <ul><li>триггеры работают, только пока приложение запущено. закрытие окна завершает приложение.</li><li><code>activateSettings</code> — приватный помощник, а уведомление об игровом режиме не документировано. оба работали на macos 27.0. в будущих версиях они могут измениться.</li><li>при включённом ряде для яркости и громкости нужен fn.</li><li>на сторонних клавиатурах не проверялось.</li></ul>
-<div class="cta"><a class="btn primary" href="https://github.com/been-earth/mac-gaming-fixes/releases/latest"><svg
+<div class="cta"><a class="btn primary" href="https://github.com/ilianovi3/mac-gaming-fixes/releases/latest"><svg
   class="lucide lucide-arrow-right"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -120,6 +123,6 @@ article .bars { max-width: 480px; margin: 16px 0; padding: 12px 14px; border: 1p
 </svg>скачать macgamingfixes</a><a class="btn" href="../ru/">все фиксы</a></div>
 </article>
 </main>
-<footer class="bottom"><div class="wrap">автор — илья новиков · <a href="mailto:contact@been.earth">contact@been.earth</a> · <a href="https://github.com/been-earth/mac-gaming-fixes/issues">issues</a> · <a href="https://github.com/been-earth/mac-gaming-fixes/blob/main/LICENSE">лицензия mit</a> · не связано с codeweavers, valve и apple.</div></footer>
+<footer class="bottom"><div class="wrap">автор — илья новиков · <a href="mailto:contact@been.earth">contact@been.earth</a> · <a href="https://github.com/ilianovi3/mac-gaming-fixes/issues">issues</a> · <a href="https://github.com/ilianovi3/mac-gaming-fixes/blob/main/LICENSE">лицензия mit</a> · не связано с codeweavers, valve и apple.</div></footer>
 </body>
 </html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>фикс пустого окна · MacGamingFixes</title>
+<meta name="description" content="игры на rpg maker, приложения на electron и браузеры открываются под crossover пустым окном: шапка macos есть, картинка не появляется. приложение при этом…">
+<link rel="canonical" href="https://mgf.been.earth/ru/chromium-blank-window.html">
+<link rel="alternate" hreflang="en" href="https://mgf.been.earth/en/chromium-blank-window.html">
+<link rel="alternate" hreflang="ru" href="https://mgf.been.earth/ru/chromium-blank-window.html">
+<link rel="alternate" hreflang="x-default" href="https://mgf.been.earth/en/chromium-blank-window.html">
+<link rel="icon" href="../icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="фикс пустого окна · MacGamingFixes">
+<meta property="og:description" content="игры на rpg maker, приложения на electron и браузеры открываются под crossover пустым окном: шапка macos есть, картинка не появляется. приложение при этом…">
+<meta property="og:url" content="https://mgf.been.earth/ru/chromium-blank-window.html">
+<meta property="og:image" content="https://mgf.been.earth/social.png">
+<meta property="og:image:width" content="2560"><meta property="og:image:height" content="1280">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* the bundled Red Hat Mono is Latin only: Cyrillic comes from Menlo (macOS) or Consolas (Windows) */
+@font-face { font-family: "Red Hat Mono"; font-weight: 300 700; src: url("../assets/RedHatMono.ttf"); font-display: swap; }
+:root { --page: #070b09; --card: #101813; --panel: #0c120e; --line: #1a251d; --line-strong: #28382d; --text: #e6efe8; --text-2: #a9b8ad; --muted: #7a8b7e; --accent: #39ff6e; --accent-dim: #1f6b38; --warning: #ffbd2e; }
+* { box-sizing: border-box; }
+html { background: var(--page); scroll-behavior: smooth; }
+body { margin: 0; font: 400 15px/1.6 "Red Hat Mono", Menlo, Consolas, monospace; color: var(--text-2); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+code { font: inherit; font-size: 0.93em; padding: 1px 5px; border-radius: 4px; background: var(--card); border: 1px solid var(--line); color: var(--text); }
+pre { margin: 0; padding: 14px 16px; overflow-x: auto; font: 400 13px/1.55 "Red Hat Mono", Menlo, Consolas, monospace; color: var(--text); }
+pre code { padding: 0; border: 0; background: none; font-size: inherit; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+header.top { position: sticky; top: 0; z-index: 2; background: rgba(7, 11, 9, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; gap: 20px; height: 56px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 500; letter-spacing: -0.02em; }
+.brand img { width: 28px; height: 28px; border-radius: 7px; }
+nav { display: flex; gap: 18px; margin-left: auto; font-size: 13px; }
+nav a { color: var(--text-2); } nav a.gh { color: var(--text); }
+h1 { margin: 0; font: 500 clamp(26px, 3.4vw, 40px)/1.2 "Red Hat Mono", Menlo, Consolas, monospace; letter-spacing: -0.03em; color: var(--text); max-width: 900px; }
+h1 em { font-style: normal; color: var(--accent); white-space: nowrap; }
+h2 { margin: 0 0 8px; font: 500 clamp(22px, 2.4vw, 28px)/1.25 "Red Hat Mono", Menlo, Consolas, monospace; letter-spacing: -0.03em; color: var(--text); }
+h3 { margin: 28px 0 8px; font: 500 17px/1.4 "Red Hat Mono", Menlo, Consolas, monospace; color: var(--text); }
+section { padding: 56px 0; border-top: 1px solid var(--line); } section.hero { border: 0; padding: 72px 0 56px; }
+.lead { max-width: 820px; margin: 20px 0 28px; font-size: 16px; }
+.sub { margin: 0 0 28px; color: var(--muted); max-width: 820px; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px; border-radius: 6px; font-size: 14px; font-weight: 500; border: 1px solid var(--line-strong); color: var(--text); background: var(--card); }
+.btn:hover { text-decoration: none; border-color: var(--accent-dim); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #06130a; } .btn.primary:hover { filter: brightness(1.08); }
+.btn svg { width: 16px; height: 16px; }
+.facts { margin: 18px 0 0; font-size: 13px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; } .grid.two { grid-template-columns: repeat(2, 1fr); }
+.card { display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.card .t { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 500; font-size: 16px; }
+.card .t svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
+.card .use { color: var(--text); } .card .mech { font-size: 13px; color: var(--muted); }
+.card .more { margin-top: auto; font-size: 13px; }
+.bars { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; font-size: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.bars .l { grid-column: 1 / -1; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-size: 11px; }
+.bars i { display: block; height: 8px; border-radius: 2px; } .bars i.b { background: var(--warning); } .bars i.a { background: var(--accent); }
+.bars b { font-weight: 500; color: var(--text); white-space: nowrap; }
+.checks { display: grid; gap: 6px; font-size: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.checks .l { color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-size: 11px; }
+.checks div { display: flex; gap: 8px; white-space: nowrap; } .checks em { font-style: normal; color: var(--accent); } .checks b { font-weight: 500; color: var(--text); } .checks i { font-style: normal; color: var(--muted); }
+.faq p { max-width: 820px; margin: 0; }
+ol.steps { margin: 20px 0 0; padding-left: 22px; max-width: 820px; } ol.steps li { margin: 8px 0; padding-left: 4px; }
+.note { max-width: 820px; } .note p { margin: 8px 0; }
+figure.code { margin: 16px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: hidden; max-width: 820px; }
+figure.code figcaption { padding: 6px 16px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+aside.warn, aside.note-box { margin: 16px 0; padding: 12px 14px; border-left: 2px solid var(--warning); background: var(--card); border-radius: 0 6px 6px 0; max-width: 820px; }
+aside.warn::before { content: "[WARN] "; color: var(--warning); }
+footer.bottom { padding: 32px 0 48px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+article { max-width: 820px; padding: 48px 0; } article h1 { font-size: clamp(26px, 3vw, 34px); } article .meta { margin: 8px 0 32px; font-size: 13px; color: var(--muted); }
+article h2 { margin: 36px 0 10px; font-size: 20px; } article p { margin: 10px 0; } article ul { padding-left: 22px; } article li { margin: 4px 0; }
+article table { border-collapse: collapse; margin: 16px 0; font-size: 13px; width: 100%; max-width: 820px; }
+article th, article td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; } article th { color: var(--muted); font-weight: 500; }
+article .bars { max-width: 480px; margin: 16px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+.crumbs { font-size: 13px; color: var(--muted); margin-bottom: 24px; } .crumbs a { color: var(--text-2); }
+.cta { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+@media (max-width: 860px) { .grid, .grid.two { grid-template-columns: 1fr; } nav .hide { display: none; } section { padding: 40px 0; } section.hero { padding: 48px 0 40px; } }
+</style>
+
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../ru/"><img src="../icon.png" alt="">MacGamingFixes</a>
+  <nav><a class="hide" href="../ru/">все фиксы</a><a href="../en/chromium-blank-window.html" hreflang="en">EN</a><a class="gh" href="https://github.com/ilianovi3/mac-gaming-fixes">github ↗</a></nav>
+</div></header>
+<main class="wrap">
+<article>
+<div class="crumbs"><a href="../ru/">macgamingfixes</a> / фикс пустого окна</div>
+<h1>фикс пустого окна</h1>
+<p class="meta">часть macgamingfixes. та же статья есть в приложении, рядом с переключателем.</p>
+<p>игры на rpg maker, приложения на electron и браузеры открываются под crossover пустым окном: шапка macos есть, картинка не появляется. приложение при этом работает. не работает его процесс отрисовки: он падает на первом же кадре. фикс заставляет приложение рисовать внутри своего процесса.</p>
+<h2 id="симптом">симптом</h2>
+<p>игра или приложение запускается, процесс живёт, а в окне только шапка над пустой областью. так ведёт себя всё, что построено на chromium: игры на nw.js (rpg maker mv и mz), приложения на electron, chrome и edge.</p>
+<h2 id="причина">причина</h2>
+<p>chromium рисует не в том процессе, которому принадлежит окно. он запускает второй, gpu-процесс, и тот выводит картинку в окно первого. mac-драйвер wine хранит данные окон отдельно в каждом процессе, и для чужого окна у него их нет. d3dmetal запрашивает эти данные и использует ответ без проверки:</p>
+<figure class="code"><figcaption>gpu process</figcaption><pre><code>Received fatal exception EXCEPTION_ACCESS_VIOLATION
+Backtrace:
+  WineSwapchainCallbacks::InitializeForHWND(void*, DXGI_SWAP_CHAIN_DESC1 const*, D3D12_RESOURCE_DESC&amp;) +51
+The GPU process has crashed 1 time(s)
+The GPU process has crashed 2 time(s)
+The GPU process has crashed 3 time(s)</code></pre></figure>
+<p>после третьего падения chromium перестаёт пытаться и переходит на программную отрисовку, которая всё так же идёт во втором процессе и всё так же не может попасть в окно. игра на rpg maker в этот момент пишет <code>Your browser does not support WebGL</code> в окно, которого никто не видит.</p>
+<h2 id="что-проверено">что проверено</h2>
+<p>crossover 26.0, бутылка на бэкенде d3dmetal, каждое приложение запущено без дополнительных параметров.</p>
+<table><thead><tr><th>приложение</th><th>без фикса</th><th>с фиксом</th></tr></thead><tbody><tr><td>игра на rpg maker mz (nw.js)</td><td>пустое окно, gpu-процесс упал 3 раза</td><td>рисует, gpu-процесса нет</td></tr><tr><td>vortex 2.6.3 (electron)</td><td>пустое окно, gpu-процесс упал 3 раза</td><td>рисует, gpu-процесса нет</td></tr><tr><td>edge 155</td><td>пустое окно, gpu-процесс упал 3 раза</td><td>рисует, webgl работает, gpu-процесса нет</td></tr></tbody></table>
+<h2 id="фикс">фикс</h2>
+<p>у chromium есть для этого ключ, <code>--in-process-gpu</code>: работа с gpu идёт в потоке того процесса, которому принадлежит окно. steam передаёт его своему chromium под wine. любому другому приложению ключ пришлось бы дописывать руками, и у каждого в своём месте.</p>
+<p>поэтому ключ добавляется там, где командную строку получает любая windows-программа: в <code>ntdll</code> wine, до того как выполнится хоть одна строка windows-кода. обёртка встаёт на место unix-части <code>ntdll.so</code>, реэкспортирует настоящую и при старте главного процесса chromium дописывает ключи в его командную строку.</p>
+<figure class="code"><figcaption>ntdll_chromium.c</figcaption><pre><code>// no --type= switch: a main process, not one of chromium&#x27;s children
+// icudtl.dat next to the program: chromium ships its data under that name
+if (!contains(line, chars, &quot;--type=&quot;) &amp;&amp; is_chromium(dir))
+    append(cmd, &quot; --in-process-gpu --no-sandbox&quot;);</code></pre></figure>
+<p>вместе с ним идёт <code>--no-sandbox</code>. песочница chromium под wine не запускает процессы страниц: edge показывал панель инструментов без страницы, пока песочница была включена.</p>
+<h2 id="что-меняется-на-диске">что меняется на диске</h2>
+<ul><li><code>lib/wine/x86_64-unix/ntdll.so</code> становится обёрткой</li><li><code>ntdll.so.orig</code> — нетронутый оригинал</li><li><code>ntdll_real.so</code> — копия, которую загружает обёртка</li></ul>
+<h2 id="ограничения">ограничения</h2>
+<ul><li>действует на приложения, запущенные после изменения. перезапускать бутылку не нужно.</li><li>песочница у этих приложений выключена, chrome и edge сообщают об этом полосой под панелью инструментов.</li><li>программа считается chromium, если рядом с ней лежит <code>icudtl.dat</code> или он лежит в соседней папке версии. приложения на qt webengine держат этот файл в другом месте и не покрываются.</li><li>игра, которая использует chromium только для внутриигрового оверлея, тоже получит ключи.</li><li>у приложений со своим заголовком окна поверх него остаётся шапка macos. это отдельная проблема.</li><li>проверено на бэкенде d3dmetal и x86_64-wine crossover. arm64-wine preview-сборки не трогается.</li></ul>
+<div class="cta"><a class="btn primary" href="https://github.com/ilianovi3/mac-gaming-fixes/releases/latest"><svg
+  class="lucide lucide-arrow-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" />
+</svg>скачать macgamingfixes</a><a class="btn" href="../ru/">все фиксы</a></div>
+</article>
+</main>
+<footer class="bottom"><div class="wrap">автор — илья новиков · <a href="mailto:contact@been.earth">contact@been.earth</a> · <a href="https://github.com/ilianovi3/mac-gaming-fixes/issues">issues</a> · <a href="https://github.com/ilianovi3/mac-gaming-fixes/blob/main/LICENSE">лицензия mit</a> · не связано с codeweavers, valve и apple.</div></footer>
+</body>
+</html>

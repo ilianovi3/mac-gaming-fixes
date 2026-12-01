@@ -58,6 +58,9 @@ section { padding: 56px 0; border-top: 1px solid var(--line); } section.hero { b
 .bars .l { grid-column: 1 / -1; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-size: 11px; }
 .bars i { display: block; height: 8px; border-radius: 2px; } .bars i.b { background: var(--warning); } .bars i.a { background: var(--accent); }
 .bars b { font-weight: 500; color: var(--text); white-space: nowrap; }
+.checks { display: grid; gap: 6px; font-size: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.checks .l { color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-size: 11px; }
+.checks div { display: flex; gap: 8px; white-space: nowrap; } .checks em { font-style: normal; color: var(--accent); } .checks b { font-weight: 500; color: var(--text); } .checks i { font-style: normal; color: var(--muted); }
 .faq p { max-width: 820px; margin: 0; }
 ol.steps { margin: 20px 0 0; padding-left: 22px; max-width: 820px; } ol.steps li { margin: 8px 0; padding-left: 4px; }
 .note { max-width: 820px; } .note p { margin: 8px 0; }
@@ -80,7 +83,7 @@ article .bars { max-width: 480px; margin: 16px 0; padding: 12px 14px; border: 1p
 <body>
 <header class="top"><div class="wrap">
   <a class="brand" href="../"><img src="../icon.png" alt="">MacGamingFixes</a>
-  <nav><a class="hide" href="../">all fixes</a><a href="../ru/audio-devices.html" hreflang="ru">RU</a><a class="gh" href="https://github.com/been-earth/mac-gaming-fixes">github ↗</a></nav>
+  <nav><a class="hide" href="../">all fixes</a><a href="../ru/audio-devices.html" hreflang="ru">RU</a><a class="gh" href="https://github.com/ilianovi3/mac-gaming-fixes">github ↗</a></nav>
 </div></header>
 <main class="wrap">
 <article>
@@ -99,7 +102,7 @@ kAudioDevicePropertyVolumeScalar            // input volume, input scope</code><
 <p>when a bluetooth headset connects, macos often makes its microphone the default input. the first app that opens that microphone switches the headset to its 16 khz mono call profile, and game audio turns to phone quality. the card warns when the selected input is a bluetooth device.</p>
 <h2 id="limits">limits</h2>
 <ul><li>some devices have no software input volume. the slider is hidden for those.</li><li>macos may switch devices again when a headset reconnects. the card shows the change but does not undo it.</li></ul>
-<div class="cta"><a class="btn primary" href="https://github.com/been-earth/mac-gaming-fixes/releases/latest"><svg
+<div class="cta"><a class="btn primary" href="https://github.com/ilianovi3/mac-gaming-fixes/releases/latest"><svg
   class="lucide lucide-arrow-right"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -116,6 +119,6 @@ kAudioDevicePropertyVolumeScalar            // input volume, input scope</code><
 </svg>download macgamingfixes</a><a class="btn" href="../">all fixes</a></div>
 </article>
 </main>
-<footer class="bottom"><div class="wrap">made by ilia novikov · <a href="mailto:contact@been.earth">contact@been.earth</a> · <a href="https://github.com/been-earth/mac-gaming-fixes/issues">issues</a> · <a href="https://github.com/been-earth/mac-gaming-fixes/blob/main/LICENSE">mit license</a> · not affiliated with codeweavers, valve or apple.</div></footer>
+<footer class="bottom"><div class="wrap">made by ilia novikov · <a href="mailto:contact@been.earth">contact@been.earth</a> · <a href="https://github.com/ilianovi3/mac-gaming-fixes/issues">issues</a> · <a href="https://github.com/ilianovi3/mac-gaming-fixes/blob/main/LICENSE">mit license</a> · not affiliated with codeweavers, valve or apple.</div></footer>
 </body>
 </html>
