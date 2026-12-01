@@ -238,11 +238,12 @@ reads the system but never changes it, and saves no settings.
   left alone, and reverting restores the stock library byte for byte. Not run yet: a launch from the
   Steam client, a match in a game with anti-cheat while the wrapper is in place, bottles on other
   graphics backends.
-- The updater was checked piece by piece: the signed 0.3.0 installer replaced a copy of the app marked
-  as an older version and the result runs; an installer with one byte added is refused; an app
-  started the usual way replaces itself in `/Applications` and in `~/Applications` and the new build
-  opens. The whole path from the button, against a release on GitHub, has not been run: 0.3.0 is the
-  first version that has an updater.
+- The updater was checked piece by piece: its code found the 0.3.0 release on GitHub, downloaded the
+  installer, accepted the signature and replaced a copy of the app marked as an older version, and
+  the result runs; an installer with one byte added is refused; an app started the usual way
+  replaces itself in `/Applications` and in `~/Applications` and the new build opens. Pressing the
+  button in a running app has not been tried against a real release: 0.3.0 is the first version
+  that has an updater.
 - The release is ad hoc signed and not notarized. macOS ties the App Management permission to the
   signature, so a local ad hoc build loses it on every rebuild;
   `MGF_SIGN_IDENTITY="Apple Development: …" make build` signs with a stable identity instead.
